@@ -1,0 +1,20 @@
+{
+  "name": "com.softform.core",
+  "displayName": "Softform",
+  "version": "0.3.0",
+  "unity": "2022.3",
+  "description": "Soft-body physics for VRChat avatars: breasts and glutes with PhysBone presets, gravity and posture, touch and slap, size following and intensity, built at avatar build time with NDMF and Modular Avatar.",
+  "author": {
+    "name": "zillazh3",
+    "url": "https://github.com/zillazh3"
+  },
+  "license": "MIT",
+  "documentationUrl": "https://github.com/zillazh3/Softform#readme",
+  "changelogUrl": "https://github.com/zillazh3/Softform/blob/main/Packages/com.softform.core/CHANGELOG.md",
+  "licensesUrl": "https://github.com/zillazh3/Softform/blob/main/Packages/com.softform.core/LICENSE.md",
+  "vpmDependencies": {
+    "com.vrchat.avatars": ">=3.10.6",
+    "nadena.dev.ndmf": ">=1.15.0",
+    "nadena.dev.modular-avatar": ">=1.19.0"
+  }
+}
