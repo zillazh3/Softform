@@ -1,14 +1,28 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/zillazh3/Softform/main/assets/icon/softform_logo_oscuro.png" alt="Logo de Softform" width="140">
+
 # Softform
 
-Física de cuerpo blando para avatares de VRChat (pechos y glúteos). Softform construye las cadenas de PhysBones, los constraints, una capa de FX y un submenú radial al momento de armar el avatar (NDMF + Modular Avatar). El avatar original nunca se modifica.
+**Física de cuerpo blando para avatares de VRChat (pechos y glúteos).**
 
-Requisitos: Unity 2022.3, VRChat Avatars SDK >= 3.10.6, NDMF >= 1.15.0, Modular Avatar >= 1.19.0. English: [README.md](README.md) (más detallado).
+### [**Página de instalación &rarr; zillazh3.github.io/Softform**](https://zillazh3.github.io/Softform/)
+
+[Instalación](#instalación) &nbsp;&middot;&nbsp; [Inicio rápido](#inicio-rápido) &nbsp;&middot;&nbsp; [Cómo se usa](#cómo-se-usa) &nbsp;&middot;&nbsp; [Costo](#costo-y-presupuesto) &nbsp;&middot;&nbsp; [Preguntas frecuentes](#preguntas-frecuentes) &nbsp;&middot;&nbsp; [English](README.md)
+
+</div>
+
+---
+
+Softform construye las cadenas de PhysBones, los constraints, una capa de FX y un submenú radial al momento de armar el avatar (NDMF + Modular Avatar). El avatar original nunca se modifica.
+
+Requisitos: Unity 2022.3, VRChat Avatars SDK >= 3.10.6, NDMF >= 1.15.0, Modular Avatar >= 1.19.0. La versión en inglés es más detallada.
 
 ## Instalación
 
 **Con el VRChat Creator Companion (recomendado)**
 
-1. En **VCC > Settings > Packages > Add Repository** pega `https://zillazh3.github.io/Softform/index.json`, o abre [este enlace](vcc://vpm/addRepo?url=https://zillazh3.github.io/Softform/index.json).
+1. Abre la **[página de instalación](https://zillazh3.github.io/Softform/)** y pulsa **Add to VCC**. O abre **VCC > Settings > Packages > Add Repository** y pega `https://zillazh3.github.io/Softform/index.json`.
 2. En tu proyecto agrega **Softform** desde la lista de paquetes. VCC también instala NDMF y Modular Avatar si faltan.
 
 **Con el .unitypackage** (de los [releases de GitHub](https://github.com/zillazh3/Softform/releases) o de Booth): instala primero el VRChat Avatars SDK, NDMF y Modular Avatar (con VCC) y luego importa el `.unitypackage`.
