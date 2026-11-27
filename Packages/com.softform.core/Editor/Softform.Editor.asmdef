@@ -1,0 +1,21 @@
+{
+    "name": "Softform.Editor",
+    "rootNamespace": "Softform",
+    "references": [
+        "Softform.Runtime",
+        "nadena.dev.modular-avatar.core",
+        "nadena.dev.ndmf.runtime",
+        "nadena.dev.ndmf"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
