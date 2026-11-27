@@ -1,0 +1,18 @@
+{
+    "name": "Softform",
+    "id": "com.zillazh3.softform",
+    "url": "https://zillazh3.github.io/Softform/index.json",
+    "author": {
+        "name": "zillazh3",
+        "url": "https://github.com/zillazh3"
+    },
+    "description": "Soft-body physics for VRChat avatars (breasts and glutes), built at avatar build time with NDMF and Modular Avatar.",
+    "infoLink": {
+        "url": "https://github.com/zillazh3/Softform",
+        "text": "Documentation and source on GitHub"
+    },
+    "bannerUrl": "logo.png",
+    "githubRepos": [
+        "zillazh3/Softform"
+    ]
+}

@@ -1,0 +1,90 @@
+name: Build Release
+
+# Push a tag equal to the version in Packages/com.softform.core/package.json (for example 0.3.0) to build and publish a release.
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: write
+
+env:
+  PACKAGE_NAME: com.softform.core
+  PACKAGE_PATH: Packages/com.softform.core
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3df4ab11eba7bda6032a0b82a6bb43b11571feac # v4.0.0
+
+      # The tag is the single source of truth for the release; refuse a tag that disagrees with package.json.
+      - name: Read version and check it matches the tag
+        id: version
+        run: |
+          version=$(jq -r .version "$PACKAGE_PATH/package.json")
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match the package.json version '$version'."
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "zipFile=$PACKAGE_NAME-$version.zip"
+            echo "unityPackage=$PACKAGE_NAME-$version.unitypackage"
+            echo "boothZip=Softform-Booth-$version.zip"
+          } >> "$GITHUB_OUTPUT"
+
+      # The tests stay in the git repository but never ship.
+      # VCC needs package.json at the root of the zip, so the zip is made from inside the package folder.
+      - name: Create package zip
+        working-directory: ${{ env.PACKAGE_PATH }}
+        run: >
+          zip -r "$GITHUB_WORKSPACE/${{ steps.version.outputs.zipFile }}" .
+          -x 'Tests/*' 'Tests.meta'
+
+      - name: List the .meta files to include in the unitypackage
+        run: >
+          find "$PACKAGE_PATH/" -name '*.meta'
+          -not -path "$PACKAGE_PATH/Tests/*" -not -path "$PACKAGE_PATH/Tests.meta" > metaList
+
+      - name: Create unitypackage
+        uses: pCYSl5EDgo/create-unitypackage@b5c57408698b1fab8b3a84d4b67f767b8b7c0be9 # v1.2.3
+        with:
+          package-path: ${{ steps.version.outputs.unityPackage }}
+          include-files: metaList
+
+      # The Booth bundle is kept as a workflow artifact, not a release asset: the VPM listing reads every .zip of a release and expects a package.json in each.
+      - name: Create Booth bundle
+        run: |
+          mkdir booth-bundle
+          cp -r Booth/. booth-bundle/
+          cp "${{ steps.version.outputs.unityPackage }}" "${{ steps.version.outputs.zipFile }}" booth-bundle/
+          (cd booth-bundle && zip -r "$GITHUB_WORKSPACE/${{ steps.version.outputs.boothZip }}" .)
+
+      - name: Upload Booth bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: booth-bundle
+          path: ${{ steps.version.outputs.boothZip }}
+
+      - name: Extract release notes from the changelog
+        run: |
+          awk -v v="${{ steps.version.outputs.version }}" '
+            index($0, "## [" v "]") == 1 { p = 1; next }
+            /^## \[/ { p = 0 }
+            p
+          ' "$PACKAGE_PATH/CHANGELOG.md" > release-notes.md
+
+      - name: Make release
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+          files: |
+            ${{ steps.version.outputs.zipFile }}
+            ${{ steps.version.outputs.unityPackage }}
+            ${{ env.PACKAGE_PATH }}/package.json
