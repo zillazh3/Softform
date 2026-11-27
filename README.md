@@ -10,7 +10,7 @@ Breasts and glutes with PhysBone presets, gravity, touch and slap. Built when yo
 ### [**Install with VCC &rarr; zillazh3.github.io/Softform**](https://zillazh3.github.io/Softform/)
 
 [![Release](https://img.shields.io/github/v/release/zillazh3/Softform?label=release&color=f2a900&labelColor=1a1415)](https://github.com/zillazh3/Softform/releases/latest)
-[![License: MIT](https://img.shields.io/github/license/zillazh3/Softform?color=c4161c&labelColor=1a1415)](Packages/com.softform.core/LICENSE.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c4161c?labelColor=1a1415)](Packages/com.softform.core/LICENSE.md)
 ![Unity 2022.3](https://img.shields.io/badge/Unity-2022.3-f2a900?labelColor=1a1415&logo=unity&logoColor=white)
 ![VRChat SDK 3.10.6+](https://img.shields.io/badge/VRChat%20SDK-3.10.6%2B-c4161c?labelColor=1a1415)
 
