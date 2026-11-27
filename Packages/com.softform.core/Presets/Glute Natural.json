@@ -1,0 +1,24 @@
+{
+    "schemaVersion": 1,
+    "name": "Glute Natural",
+    "integrationType": "Advanced",
+    "physBone": {
+        "pull": 0.35,
+        "momentum": 0.5,
+        "stiffness": 0.2,
+        "gravity": 0.08,
+        "gravityFalloff": 0.6,
+        "immobile": 0.6
+    },
+    "limits": {
+        "maxPitch": 25.0,
+        "maxYaw": 18.0,
+        "maxStretch": 1.1,
+        "maxSquish": 0.2,
+        "stretchMotion": 0.15
+    },
+    "softform": {
+        "splayFactor": 1.0
+    },
+    "notes": "Realistic: a hard or sudden move bounces more, the bounce fades out over a few swings, and it rests with a little sag instead of floating. The default."
+}

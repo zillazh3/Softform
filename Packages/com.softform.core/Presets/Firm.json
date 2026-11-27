@@ -1,0 +1,24 @@
+{
+    "schemaVersion": 1,
+    "name": "Firm",
+    "integrationType": "Advanced",
+    "physBone": {
+        "pull": 0.65,
+        "momentum": 0.15,
+        "stiffness": 0.4,
+        "gravity": 0.05,
+        "gravityFalloff": 1.0,
+        "immobile": 0.75
+    },
+    "limits": {
+        "maxPitch": 15.0,
+        "maxYaw": 10.0,
+        "maxStretch": 1.05,
+        "maxSquish": 0.1,
+        "stretchMotion": 0.1
+    },
+    "softform": {
+        "splayFactor": 0.6
+    },
+    "notes": "Supported or very firm: small, quick, well damped."
+}

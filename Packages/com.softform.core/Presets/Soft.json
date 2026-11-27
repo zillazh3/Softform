@@ -1,0 +1,24 @@
+{
+    "schemaVersion": 1,
+    "name": "Soft",
+    "integrationType": "Advanced",
+    "physBone": {
+        "pull": 0.22,
+        "momentum": 0.45,
+        "stiffness": 0.1,
+        "gravity": 0.12,
+        "gravityFalloff": 1.0,
+        "immobile": 0.4
+    },
+    "limits": {
+        "maxPitch": 32.0,
+        "maxYaw": 24.0,
+        "maxStretch": 1.15,
+        "maxSquish": 0.3,
+        "stretchMotion": 0.3
+    },
+    "softform": {
+        "splayFactor": 1.3
+    },
+    "notes": "Softer and looser: more lag and a longer settle."
+}

@@ -1,0 +1,24 @@
+{
+    "schemaVersion": 1,
+    "name": "Natural",
+    "integrationType": "Advanced",
+    "physBone": {
+        "pull": 0.35,
+        "momentum": 0.3,
+        "stiffness": 0.2,
+        "gravity": 0.1,
+        "gravityFalloff": 1.0,
+        "immobile": 0.5
+    },
+    "limits": {
+        "maxPitch": 25.0,
+        "maxYaw": 18.0,
+        "maxStretch": 1.1,
+        "maxSquish": 0.2,
+        "stretchMotion": 0.2
+    },
+    "softform": {
+        "splayFactor": 1.0
+    },
+    "notes": "Everyday, believable motion. The default."
+}

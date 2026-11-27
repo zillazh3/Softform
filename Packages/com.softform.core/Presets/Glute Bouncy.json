@@ -1,0 +1,24 @@
+{
+    "schemaVersion": 1,
+    "name": "Glute Bouncy",
+    "integrationType": "Advanced",
+    "physBone": {
+        "pull": 0.2,
+        "momentum": 0.7,
+        "stiffness": 0.05,
+        "gravity": 0.1,
+        "gravityFalloff": 0.6,
+        "immobile": 0.4
+    },
+    "limits": {
+        "maxPitch": 35.0,
+        "maxYaw": 25.0,
+        "maxStretch": 1.15,
+        "maxSquish": 0.25,
+        "stretchMotion": 0.3
+    },
+    "softform": {
+        "splayFactor": 1.1
+    },
+    "notes": "Like a basketball: a hard hit bounces high and keeps bouncing, then slowly settles."
+}
