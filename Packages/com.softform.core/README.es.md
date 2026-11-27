@@ -68,5 +68,5 @@ El texto en español del inspector está escrito a mano; las correcciones son bi
 ## Créditos y licencia
 
 - Logo de **Lord_Aspen**, usado con su permiso. El logo no está cubierto por la licencia de abajo.
-- Los sonidos de nalgada (`Audio/SF_Slap_1..4.wav`) fueron sintetizados para Softform (ruido y tonos generados, sin material grabado) y están cubiertos por la licencia.
+- Los sonidos de nalgada (`Audio/SF_Slap_1..4.wav`) fueron grabados por el autor para Softform y están cubiertos por la licencia.
 - Código, presets, sonidos y documentación: MIT, ver [LICENSE.md](LICENSE.md).

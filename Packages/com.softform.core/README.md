@@ -110,5 +110,5 @@ Spanish text in the inspector was written by hand; corrections are welcome.
 ## Credits and license
 
 - Logo by **Lord_Aspen**, used with permission. The logo is not covered by the license below.
-- Slap sounds (`Audio/SF_Slap_1..4.wav`) were synthesized for Softform (generated noise and tones, no recorded material) and are covered by the license below.
+- Slap sounds (`Audio/SF_Slap_1..4.wav`) were recorded by the author for Softform and are covered by the license below.
 - Code, presets, sounds and documentation: MIT, see [LICENSE.md](LICENSE.md).
