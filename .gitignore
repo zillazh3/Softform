@@ -1,0 +1,16 @@
+# Design notes and phase prompts, and the original third-party audio the synthesized slaps replaced: never published
+softform-phases/
+sounds/
+
+# Build output
+*.zip
+*.unitypackage
+metaList
+release-notes.md
+booth-bundle/
+
+# Local tooling
+.venv/
+
+# Local tool state (contains local paths)
+.impeccable/
