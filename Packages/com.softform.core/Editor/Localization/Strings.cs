@@ -209,7 +209,7 @@ namespace Softform
             A("v.slapNoClip", "Slap sound is on but its clip could not be loaded (Custom with no clip assigned, or the packaged clip is missing), so no sound is built. The slap particles are still built.",
                 "El sonido de nalgada está activo pero no se pudo cargar su clip (Personalizado sin clip asignado, o falta el clip del paquete), así que no se construye el sonido. Las partículas sí se construyen.");
             A("f.slapSound", "Slap sound", "Sonido de nalgada");
-            A("t.slapSound", null, "Sonido que suena en cada nalgada. Requiere Impacto (golpes). Nalgada 1-4 son los clips incluidos con Softform; Personalizado usa el clip de abajo. Un AudioSource por glúteo, solo al subir el avatar: no hay toggle en el radial. En Quest cualquier AudioSource baja el rank a Very Poor.");
+            A("t.slapSound", null, "Sonido que suena en cada nalgada. Requiere Impacto (golpes). Nalgada 1-5 son los clips incluidos con Softform; Personalizado usa el clip de abajo. Un AudioSource por glúteo, solo al subir el avatar: no hay toggle en el radial. En Quest cualquier AudioSource baja el rank a Very Poor.");
             A("f.slapClip", "Custom clip", "Clip personalizado");
             A("t.slapClip", null, "Tu propio sonido de nalgada, se usa cuando el sonido es Personalizado.");
             A("f.slapVolume", "Slap volume", "Volumen de nalgada");
@@ -223,6 +223,7 @@ namespace Softform
             A("e.SlapSound.Slap2", "Slap 2", "Nalgada 2");
             A("e.SlapSound.Slap3", "Slap 3 (long)", "Nalgada 3 (larga)");
             A("e.SlapSound.Slap4", "Slap 4", "Nalgada 4");
+            A("e.SlapSound.Slap5", "Slap 5", "Nalgada 5");
             A("e.SlapSound.Custom", "Custom clip", "Clip personalizado");
             A("ui.gluteNaturalDefault","Glute Natural (default)", "Glute Natural (por defecto)");
             A("ui.introGlutes", "Glutes module. Editor-only: builds proxy chains, PhysBones, constraints, colliders, touch, slap (with sound and particles), grab, volume, menu and the On toggle at build time (NDMF); the source avatar is not modified. Posture deformation comes later.",

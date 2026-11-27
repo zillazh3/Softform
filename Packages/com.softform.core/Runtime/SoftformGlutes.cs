@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Softform
 {
-    /// <summary>The sound a slap plays: one of the four clips shipped with the package, none, or the clip you assign.</summary>
-    public enum SlapSound { Off, Slap1, Slap2, Slap3, Slap4, Custom }
+    /// <summary>The sound a slap plays: one of the five clips shipped with the package (SlapN = Audio/SF_Slap_N.wav), none, or the clip you assign.</summary>
+    public enum SlapSound { Off, Slap1, Slap2, Slap3, Slap4, Slap5, Custom }
 
     /// <summary>
     /// Glutes module configuration. Builds the proxy chains, the PhysBones, the constraints, the menu and the On toggle, plus optional thigh and floor
@@ -30,7 +30,7 @@ namespace Softform
         public TouchMode touchSelf = TouchMode.Always;
         [Tooltip("Extra receiver on each glute that reacts to fast hits (a slap): a short extra flatten and push. Costs 2 contacts. Needs Touch Others or Touch Self.")]
         public bool touchImpact = false;
-        [Tooltip("Sound a slap plays. Needs Impact (slaps). Slap 1-4 are the clips shipped with Softform; Custom uses the clip below. One AudioSource per glute, built at upload only: there is no radial toggle.")]
+        [Tooltip("Sound a slap plays. Needs Impact (slaps). Slap 1-5 are the clips shipped with Softform; Custom uses the clip below. One AudioSource per glute, built at upload only: there is no radial toggle.")]
         public SlapSound slapSound = SlapSound.Slap1;
         [Tooltip("Your own slap sound, used when Slap sound is Custom.")]
         public AudioClip slapClip;
