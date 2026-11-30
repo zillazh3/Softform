@@ -4,11 +4,14 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-30
+
 ### Added
 - **Breast slap bounce** (*Effects > Touch > more*, `Slap bounce`, default 0.5, needs Impact): after a slap the breast rocks up and down (up to 30 degrees at 1, through an extra pivot above the chain, like the splay one), squashes and rebounds for about a second, fading out, on top of the physics. A new slap restarts it. 0 turns it off. It is built into the animator: no synced bits, no new contacts.
 
 ### Changed
 - **Touch also kicks the physics**: a hand pressing a breast now nudges the PhysBone anchor too (scaled by *Touch amount*), so the breast jiggles on press and release instead of only squashing. This is how other players' hands move the physics, since a PhysBone only collides with the colliders of its own avatar. The effect is small (a high Immobile damps it); the slap bounce is the visible one.
+- **Larger resize handles in the Scene View**: the Size tool now shows four larger squares on the volume's outline (the same size on screen at any zoom, with a dark outline, visible through the mesh) instead of Unity's tiny dots. The capsule length dot matches.
 
 ## [0.3.1] - 2026-11-30
 
