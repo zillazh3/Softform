@@ -373,11 +373,47 @@ namespace Softform
             ShapeState.Move(r, v.left, kind, CollisionVolumes.ToNeutral(root, v.left, moved - v.center), layout);
         }
 
-        /// <summary>The radius handle: the radius you drag to is in meters, the same as the volume drawn (not a multiplier).</summary>
+        const float HandleDot = 0.07f; // resize squares: the same size on screen at any zoom, about twice Unity's own radius dots
+
+        /// <summary>
+        /// A resize square: a dark backing so it reads on any avatar (the same trick as the pick dots), drawn through the mesh, then a slider along
+        /// <paramref name="direction"/>. Returns the dragged position.
+        /// </summary>
+        static Vector3 DotSlider(Vector3 point, Vector3 direction, Color color)
+        {
+            float size = HandleUtility.GetHandleSize(point) * HandleDot;
+            var savedTest = Handles.zTest;
+            Handles.zTest = CompareFunction.Always;
+            if (Event.current.type == EventType.Repaint)
+            {
+                Handles.color = Outline;
+                Handles.DotHandleCap(0, point, Quaternion.identity, size * 1.4f, EventType.Repaint);
+            }
+            Handles.color = color;
+            var moved = Handles.Slider(point, direction, size, Handles.DotHandleCap, 0.001f);
+            Handles.zTest = savedTest;
+            return moved;
+        }
+
+        /// <summary>
+        /// The radius handle: four squares on the volume's outline, facing the camera. The radius you drag to is in meters, the same as the volume
+        /// drawn (not a multiplier).
+        /// </summary>
         static void SizeHandle(SoftformRegion r, Volume v, SizeKind kind, BreastLayout layout)
         {
+            var view = SceneView.currentDrawingSceneView;
+            var cam = view ? view.camera : Camera.current;
+            var right = cam ? cam.transform.right : Vector3.right;
+            var up = cam ? cam.transform.up : Vector3.up;
+            var color = ColorOf(v);
+            float radius = v.radius;
             EditorGUI.BeginChangeCheck();
-            float radius = Handles.RadiusHandle(Quaternion.identity, v.center, v.radius, true);
+            foreach (var dir in new[] { right, -right, up, -up })
+            {
+                var moved = DotSlider(v.center + dir * v.radius, dir, color);
+                float dragged = Vector3.Dot(moved - v.center, dir);
+                if (Mathf.Abs(dragged - v.radius) > 1e-6f) radius = Mathf.Max(0.001f, dragged); // only the square being dragged differs
+            }
             if (EditorGUI.EndChangeCheck()) ShapeState.Scale(r, v.left, kind, radius / Mathf.Max(1e-4f, v.radius), layout, v.radius);
         }
 
@@ -386,7 +422,7 @@ namespace Softform
         {
             var tip = v.center + v.axis * (0.5f * v.height);
             EditorGUI.BeginChangeCheck();
-            var moved = Handles.Slider(tip, v.axis, HandleUtility.GetHandleSize(v.center) * 0.08f, Handles.DotHandleCap, 0.001f);
+            var moved = DotSlider(tip, v.axis, ColorOf(v));
             float grow = 2f * Vector3.Dot(moved - tip, v.axis);
             if (!EditorGUI.EndChangeCheck() || Mathf.Abs(grow) < 1e-5f) return;
             var so = new SerializedObject(r);

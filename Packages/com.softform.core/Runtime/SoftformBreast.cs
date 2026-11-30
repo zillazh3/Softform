@@ -95,6 +95,8 @@ namespace Softform
         public bool touchTop = false;
         [Tooltip("Extra receiver on each breast that reacts to fast hits (a slap): a short extra flatten. Costs 2 contacts. Needs Touch Enabled.")]
         public bool touchImpact = false;
+        [Tooltip("Exaggerated bounce after a slap: the breast rocks up and down, squashes and rebounds for about a second, fading out, on top of the physics. 0 = off. Needs Impact (slaps). Built into the animator: no synced bits.")]
+        [Range(0f, 1f)] public float slapBounce = 0.5f;
         [Tooltip("Mutual squash: breasts of two avatars that both have Softform press against each other (a hug). Adds a sender on the chest (tag BP_Mutual) and one extra receiver per breast: 3 contacts. Needs Touch Enabled.")]
         public bool touchMutual = false;
         [Tooltip("Adds a menu toggle (Allow Grab) that lets other players grab the breasts. Needs a second set of PhysBones (doubles the PhysBones, transforms and collision checks) and one more synced bit (it counts toward the combined synced-bit budget).")]

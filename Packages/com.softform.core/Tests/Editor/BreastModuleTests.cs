@@ -167,6 +167,31 @@ namespace Softform.Tests
         }
 
         [Test]
+        public void KickDelta_ShovesTowardTheBodyInTheParentsSpace()
+        {
+            var parent = Spawn("KickParent");
+            parent.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            parent.transform.localScale = Vector3.one * 2f;
+            var root = Spawn("KickRoot", parent.transform);
+            var delta = TouchBuilder.KickDelta(root.transform, Vector3.back, 0.1f);
+            Assert.AreEqual(0.05f, delta.magnitude, 1e-5f);                                   // 0.1 m in the world, half in a parent scaled x2
+            Assert.AreEqual(0f, Vector3.Distance(parent.transform.TransformVector(delta), Vector3.back * 0.1f), 1e-5f);
+            Assert.AreEqual(Vector3.zero, TouchBuilder.KickDelta(root.transform, Vector3.back, 0f));
+        }
+
+        [Test]
+        public void SlapBounce_DefaultsToHalfAndBuildsNothingWithoutImpactOrAmount()
+        {
+            var b = Rig(out _, out _, out _);
+            Assert.AreEqual(0.5f, b.slapBounce);
+            var off = BreastPlan.Create(b, out _);                      // Impact is off by default
+            Assert.IsNull(SlapFxBuilder.Bounce(off, null, null, RegionNames.Breast, 0.5f, null, null, Vector3.right));
+            b.touchImpact = true;
+            var on = BreastPlan.Create(b, out _);
+            Assert.IsNull(SlapFxBuilder.Bounce(on, null, null, RegionNames.Breast, 0f, null, null, Vector3.right)); // bounce 0 = off
+        }
+
+        [Test]
         public void Compute_AllowOthersGrabDoublesTheChainSetsAndAddsOneBit()
         {
             var b = Rig(out _, out _, out _);

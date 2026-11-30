@@ -321,8 +321,8 @@ namespace Softform
             A("t.slapVolume", null, "Volumen del sonido de la nalgada.");
             A("f.slapParticles", "Slap particles", "Partículas de nalgada");
             A("t.slapParticles", null, "Un destello corto y líneas de impacto en el glúteo en cada nalgada. Requiere Impacto (golpes). Dos sistemas de partículas por glúteo, solo al subir el avatar.");
-            A("f.slapBounce", "Slap bounce", "Rebote de nalgada");
-            A("t.slapBounce", null, "Rebote exagerado después de una nalgada: el glúteo se aplasta, rebota y tiembla durante cerca de un segundo, desvaneciéndose, además de la física. 0 = apagado. Requiere Impacto (golpes). Va en el animator: no usa bits sincronizados.");
+            A("f.slapBounce", "Slap bounce", "Rebote de golpe");
+            A("t.slapBounce", null, "Rebote después de un golpe. Glúteos: se aplastan, rebotan y tiemblan cerca de un segundo, desvaneciéndose, además de la física. Pecho: se mece arriba y abajo, se aplasta y rebota durante cerca de un segundo, desvaneciéndose. 0 = apagado. Requiere Impacto (golpes). Va en el animator: no usa bits sincronizados.");
             A("e.SlapSound.Off","Off (no sound)", "Apagado (sin sonido)");
             A("e.SlapSound.Slap1", "Slap 1", "Nalgada 1");
             A("e.SlapSound.Slap2", "Slap 2", "Nalgada 2");
@@ -517,7 +517,7 @@ namespace Softform
             A("t.touchSelf", null, "Tus propias manos también aplastan el pecho o el glúteo (el empujón de PhysBone de tus manos es aparte y siempre está activo). Apagado = no se construye. En el menú = toggle en el radial (1 bit sincronizado). Siempre activo = siempre encendido, sin entrada en el radial.");
             A("t.touchAmount", null, "Fuerza del aplastamiento por touch y del estirar / aplastar al agarrar.");
             A("t.touchTop", null, "Receptor extra sobre cada pecho: las manos que tocan por arriba lo aplastan verticalmente. Cuesta 2 contactos.");
-            A("t.touchImpact", null, "Receptor extra en cada pecho o glúteo que reacciona a golpes rápidos (una nalgada): un aplastamiento corto adicional (en los glúteos, también un empujón). Cuesta 2 contactos.");
+            A("t.touchImpact", null, "Receptor extra en cada pecho o glúteo que reacciona a golpes rápidos (una nalgada): un aplastamiento corto adicional y un empujón que activa la física (rebote). Cuesta 2 contactos.");
             A("t.impactMinVelocity", null, "Velocidad mínima de una mano al entrar al pecho o glúteo para que cuente como impacto.");
             A("t.touchMutual", null, "Aplastamiento mutuo: los pechos de dos avatares con Softform se presionan entre sí (un abrazo). Agrega un sender en el pecho (tag BP_Mutual) y un receptor extra por pecho: 3 contactos. Necesita Touch de otros.");
             A("t.allowOthersGrab", null, "Agrega un toggle (Allow Grab) que permite que otros agarren los pechos o los glúteos. Necesita un segundo set de PhysBones (duplica PhysBones, transforms y chequeos de colisión) y un bit sincronizado más.");

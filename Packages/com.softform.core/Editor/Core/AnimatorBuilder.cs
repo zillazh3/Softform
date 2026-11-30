@@ -21,7 +21,7 @@ namespace Softform.Core
         public SizeScaleInputs sizeScale;                  // null when the avatar's breast size is not driven by a parameter
         public IntensityAnimatorInputs intensity;          // null when nothing changes how strongly the breasts follow the physics
         public VolumeAnimatorInputs volume;                // glutes: volume that follows the displacement (null = none)
-        public SlapFxInputs slap;                          // glutes: slap sound and particle objects the animator switches on (null = none)
+        public SlapFxInputs slap;                          // slap sound and particle objects the animator switches on (glutes) and the slap bounce (both modules) (null = none)
         public RegionNames names = RegionNames.Breast;     // parameter prefix, layer and controller name of the module
         public bool masterToggle;                          // the avatar has several modules: SF/On also gates this one
     }
@@ -183,8 +183,9 @@ namespace Softform.Core
                     var idle = machine.AddState(name + " Idle");
                     var bounce = machine.AddState(name + " Bounce");
                     idle.writeDefaultValues = bounce.writeDefaultValues = inputs.writeDefaults;
-                    idle.motion = BounceClip(name + " Rest", side, false);
-                    bounce.motion = BounceClip(name, side, true);
+                    var avatar = inputs.avatarRoot.transform;
+                    idle.motion = BounceClip(name + " Rest", side, false, avatar);
+                    bounce.motion = BounceClip(name, side, true, avatar);
                     Trigger(idle.AddTransition(bounce), side.hitParam);
                     Trigger(bounce.AddTransition(bounce), side.hitParam); // a new slap restarts the bounce; listed first so it wins over the exit
                     Finish(bounce.AddTransition(idle));
@@ -192,22 +193,43 @@ namespace Softform.Core
             }
         }
 
-        /// <summary>The bounce floats of a side: the damped oscillation (<paramref name="oscillate"/>) or both held at 0.</summary>
-        static AnimationClip BounceClip(string name, SlapFxInputs.Side side, bool oscillate)
+        /// <summary>
+        /// The bounce floats of a side: the damped oscillation (<paramref name="oscillate"/>) or both held at 0. With swing pivots, the same
+        /// oscillation also rocks them about the swing axis (the negative half tips the chain up first), and the rest clip holds their rest pose.
+        /// </summary>
+        static AnimationClip BounceClip(string name, SlapFxInputs.Side side, bool oscillate, Transform avatarRoot)
         {
             var clip = new AnimationClip { name = name };
             int count = oscillate ? Mathf.CeilToInt(BounceSeconds * 60f) + 1 : 2;
             var squash = new Keyframe[count];
             var rebound = new Keyframe[count];
+            var swing = new List<(string path, Quaternion rest, Vector3 axis, Keyframe[][] q)>();
+            if (side.swingPivots != null)
+                foreach (var pivot in side.swingPivots)
+                    if (pivot)
+                        swing.Add((AnimationUtility.CalculateTransformPath(pivot, avatarRoot), pivot.localRotation,
+                            pivot.parent ? pivot.parent.InverseTransformDirection(side.swingAxis) : side.swingAxis, new[] { new Keyframe[count], new Keyframe[count], new Keyframe[count], new Keyframe[count] }));
             for (int i = 0; i < count; i++)
             {
                 float time = i / 60f;
                 float x = oscillate ? Mathf.Exp(-time / BounceDecaySeconds) * Mathf.Cos(2f * Mathf.PI * BounceHz * time) : 0f;
                 squash[i] = new Keyframe(time, Mathf.Max(x, 0f));
                 rebound[i] = new Keyframe(time, Mathf.Max(-x, 0f));
+                foreach (var s in swing)
+                {
+                    var rotation = Quaternion.AngleAxis(-side.swingDegrees * x, s.axis) * s.rest;
+                    s.q[0][i] = new Keyframe(time, rotation.x);
+                    s.q[1][i] = new Keyframe(time, rotation.y);
+                    s.q[2][i] = new Keyframe(time, rotation.z);
+                    s.q[3][i] = new Keyframe(time, rotation.w);
+                }
             }
             AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Animator), side.bounceParam), new AnimationCurve(squash));
             AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Animator), side.reboundParam), new AnimationCurve(rebound));
+            string[] components = { "x", "y", "z", "w" };
+            foreach (var s in swing)
+                for (int c = 0; c < 4; c++)
+                    AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(s.path, typeof(Transform), "m_LocalRotation." + components[c]), new AnimationCurve(s.q[c]));
             return clip;
         }
 

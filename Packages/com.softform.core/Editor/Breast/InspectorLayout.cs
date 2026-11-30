@@ -60,7 +60,7 @@ namespace Softform
                     "sizeAffectsGravity", "gravityAtSmallest", "gravityAtLargest",
                     "splayAngle", "splayOffset", "splayAttackSeconds", "postureSmoothSeconds"),
                 new Group("touch", "g.touch", false, "touchOthers", "touchSelf", "touchAmount"),
-                new Group("touchMore", "g.touchMore", true, "touchTop", "touchImpact", "impactMinVelocity", "touchMutual", "allowOthersGrab")),
+                new Group("touchMore", "g.touchMore", true, "touchTop", "touchImpact", "impactMinVelocity", "slapBounce", "touchMutual", "allowOthersGrab")),
         };
 
         public static readonly Tab[] GluteTabs =
@@ -129,7 +129,7 @@ namespace Softform
 
                 case "touchTop": return touch || b.touchTop;
                 case "touchImpact": return touch || b.touchImpact;
-                case "impactMinVelocity": return touch && b.touchImpact;
+                case "impactMinVelocity": case "slapBounce": return touch && b.touchImpact;
                 case "touchMutual": return b.touchOthers != TouchMode.Off || b.touchMutual;
 
                 case "manualRadius": case "manualStretch": return b.colliderMode == ColliderMode.Manual;

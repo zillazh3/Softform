@@ -74,7 +74,18 @@ namespace Softform.Core
         const float BounceSquashScale = 0.35f;  // the slap bounce: squash along the axis facing the hand at strength 1
         const float BounceReboundScale = 0.25f; // ... and the stretch on the rebound
         const float BouncePush = 0.35f;         // fraction of the radius the bone is shoved in, and pulled back out on the rebound
+        const float TouchKick = 0.25f;          // physics kick: fraction of the radius the PhysBone anchor is shoved toward the body at Touch Amount 1 (press and release jiggle)
         const string MutualTag = "BP_Mutual";
+
+        /// <summary>
+        /// The anchor shove of the physics kick, in <paramref name="root"/>'s parent space: <paramref name="meters"/> (world) toward the body.
+        /// Moving the PhysBone root makes the chain lag and swing with the preset's own physics; the real bone only copies the rotation.
+        /// </summary>
+        internal static Vector3 KickDelta(Transform root, Vector3 towardBody, float meters)
+        {
+            var world = towardBody.normalized * meters;
+            return root.parent ? root.parent.InverseTransformVector(world) : world;
+        }
 
         /// <summary>
         /// Animator floats of the slap bounce of one side: the squash half and the rebound half of a damped oscillation, both 0..1. They are written
@@ -85,9 +96,12 @@ namespace Softform.Core
         /// <summary>
         /// <paramref name="approach"/> is the world direction the hands come from toward the region (breast: the avatar's forward; glutes: backward).
         /// <paramref name="impactPush"/> &gt; 0 also pushes the bone away from the hand, by that fraction of the region's radius, on a hit.
+        /// <paramref name="kickRootsL"/> / <paramref name="kickRootsR"/> (the PhysBone roots of each side, every preset variant) switch on the physics
+        /// kick: a touch also shoves those roots toward the body so the PhysBone jiggles on press and release.
         /// </summary>
         internal static TouchAnimatorInputs Build(BuildContext ctx, SoftformRegion b, BreastPlan plan, BreastLayout layout,
-            List<(string left, string right)> presetPrefixes, RegionNames names, Vector3 approach, float impactPush = 0f, float bounce = 0f)
+            List<(string left, string right)> presetPrefixes, RegionNames names, Vector3 approach, float impactPush = 0f, float bounce = 0f,
+            IReadOnlyList<Transform> kickRootsL = null, IReadOnlyList<Transform> kickRootsR = null)
         {
             var t = new TouchAnimatorInputs();
             var root = ctx.AvatarRootTransform;
@@ -109,7 +123,8 @@ namespace Softform.Core
                 if (t.othersToggle != null) t.othersReceiverToggles.Add(t.othersToggle);
 
                 // Own and other hands, from the front: flatten toward the torso.
-                var kinds = new List<Kind> { new Kind { name = "Touch", allowSelf = true, direction = forward, squash = FlattenScale } };
+                bool kicks = kickRootsL != null || kickRootsR != null;
+                var kinds = new List<Kind> { new Kind { name = "Touch", allowSelf = true, direction = forward, squash = FlattenScale, kick = kicks ? TouchKick * b.touchAmount : 0f } };
                 // Hands from above: vertical squash.
                 if (plan.touchTop) kinds.Add(new Kind { name = "Top", allowSelf = true, direction = root.up, squash = TopSquashScale });
                 // A fast hit: one frame OnEnter pulse, so a fast attack and a medium release give a short extra flatten.
@@ -126,7 +141,8 @@ namespace Softform.Core
 
                 foreach (var (chain, isLeft) in sides)
                     foreach (var kind in kinds)
-                        AddKind(t, b, plan, names, isLeft ? layout.left : layout.right, chain[0], AnimationUtility.CalculateTransformPath(chain[0], root), kind);
+                        AddKind(t, b, plan, names, isLeft ? layout.left : layout.right, chain[0], AnimationUtility.CalculateTransformPath(chain[0], root), kind,
+                            root, isLeft ? kickRootsL : kickRootsR);
 
                 if (plan.touchMutual) AddMutualSender(t, plan, layout, names, forward);
             }
@@ -171,9 +187,11 @@ namespace Softform.Core
             public float minVelocity;
             public float push;          // fraction of the radius the bone is also pushed away from the hand at full weight (0 = none)
             public float bounce;        // strength of the exaggerated bounce after the hit (0 = none)
+            public float kick;          // fraction of the radius the PhysBone anchor is shoved toward the body at full weight (0 = none)
         }
 
-        static void AddKind(TouchAnimatorInputs t, SoftformRegion b, BreastPlan plan, RegionNames names, SideLayout layout, Transform bone, string path, Kind k)
+        static void AddKind(TouchAnimatorInputs t, SoftformRegion b, BreastPlan plan, RegionNames names, SideLayout layout, Transform bone, string path, Kind k,
+            Transform avatarRoot, IReadOnlyList<Transform> kickRoots)
         {
             string side = layout.left ? "L" : "R";
             bool othersAud = plan.touchOthers != TouchMode.Off;
@@ -238,6 +256,18 @@ namespace Softform.Core
                 var restPosition = bone.localPosition;
                 var shove = bone.parent.InverseTransformVector(-k.direction * (k.push * layout.fitRadius));
                 GravityBuilder.Vec(effect, path, "m_LocalPosition", restPosition + shove, restPosition);
+            }
+            if (k.kick > 0f && kickRoots != null)
+            {
+                // The physics kick: the same weight also shoves each PhysBone root toward the body (rest + delta, like the squash), so the chain
+                // swings and settles by the preset instead of only flattening. Other players' hands can never push a PhysBone, this is how they do.
+                foreach (var kickRoot in kickRoots)
+                {
+                    if (!kickRoot) continue;
+                    var rest = kickRoot.localPosition;
+                    GravityBuilder.Vec(effect, AnimationUtility.CalculateTransformPath(kickRoot, avatarRoot), "m_LocalPosition",
+                        rest + KickDelta(kickRoot, -k.direction, k.kick * layout.fitRadius), rest);
+                }
             }
             t.touchEffects.Add(effect);
 

@@ -48,6 +48,10 @@ namespace Softform.Ndmf
             var presetRoots = new List<List<Transform>>();
             var pbPrefixes = new List<string>();
             var pivots = new List<PivotInfo>();
+            // The slap swing: one extra pivot above each side's chain (every preset variant) that the animator rocks after a slap.
+            bool swing = plan.touchImpact && b.slapBounce > 0f;
+            var swingL = swing ? new List<Transform>() : null;
+            var swingR = swing ? new List<Transform>() : null;
             var presetPrefixes = new List<(string left, string right)>(); // PhysBone parameter prefix per preset and side
             // The one preset, built once, and again as the "others can grab" variant when Allow Grab is on (the animator picks the live
             // one with BP/GrabOthers). The names keep the old slot index 0.
@@ -63,8 +67,8 @@ namespace Softform.Ndmf
                     var rootR = ProxyChainBuilder.NewChild($"SF_BP_Preset{k}{g}_R", parent);
                     var dataL = b.DataFor(true);
                     var dataR = b.DataFor(false);
-                    var pL = SideRig("L", rootL, plan.leftChain, plan.splay, true, dataL.splayFactor, pivots);
-                    var pR = SideRig("R", rootR, plan.rightChain, plan.splay, false, dataR.splayFactor, pivots);
+                    var pL = SideRig("L", rootL, plan.leftChain, plan.splay, true, dataL.splayFactor, pivots, swingL);
+                    var pR = SideRig("R", rootR, plan.rightChain, plan.splay, false, dataR.splayFactor, pivots, swingR);
                     // each side's PhysBone collides with the OTHER breast's collider, so they only push each other on contact
                     AddPb(rootL.gameObject, pL[0], false, dataL, $"BP/P{k}{g}L", pbPrefixes, plan, layout.left, breastColliders?.right, grab, b, layout.shapeScale, floor);
                     AddPb(rootR.gameObject, pR[0], false, dataR, $"BP/P{k}{g}R", pbPrefixes, plan, layout.right, breastColliders?.left, grab, b, layout.shapeScale, floor);
@@ -77,8 +81,8 @@ namespace Softform.Ndmf
                     var root = ProxyChainBuilder.NewChild($"SF_BP_Preset{k}{g}", parent);
                     // a single side: use that side's values
                     var data = b.DataFor(plan.leftChain != null || b.mirrorLR);
-                    var pL = plan.leftChain != null ? SideRig("L", root, plan.leftChain, plan.splay, true, data.splayFactor, pivots) : null;
-                    var pR = plan.rightChain != null ? SideRig("R", root, plan.rightChain, plan.splay, false, data.splayFactor, pivots) : null;
+                    var pL = plan.leftChain != null ? SideRig("L", root, plan.leftChain, plan.splay, true, data.splayFactor, pivots, swingL) : null;
+                    var pR = plan.rightChain != null ? SideRig("R", root, plan.rightChain, plan.splay, false, data.splayFactor, pivots, swingR) : null;
                     bool both = pL != null && pR != null;
                     AddPb(root.gameObject, both ? root : (pL ?? pR)[0], both, data, $"BP/P{k}{g}", pbPrefixes, plan, layout.left ?? layout.right, null, grab, b, layout.shapeScale, floor);
                     presetPrefixes.Add(($"BP/P{k}{g}", $"BP/P{k}{g}"));
@@ -100,7 +104,15 @@ namespace Softform.Ndmf
                 gravity = GravityBuilder.Build(ctx, state, b, plan, parent, pivots, layout.source);
 
             // 6. Touch receivers and effects, and the grab effects of each preset's PhysBone.
-            var touch = TouchBuilder.Build(ctx, b, plan, layout, presetPrefixes, RegionNames.Breast, ctx.AvatarRootTransform.forward);
+            // The PhysBone roots of each side (every preset variant): a touch shoves them so the breast jiggles with its preset's physics.
+            var kickL = new List<Transform>();
+            var kickR = new List<Transform>();
+            foreach (var p in proxiesL) if (p != null) kickL.Add(p[0]);
+            foreach (var p in proxiesR) if (p != null) kickR.Add(p[0]);
+            var touch = TouchBuilder.Build(ctx, b, plan, layout, presetPrefixes, RegionNames.Breast, ctx.AvatarRootTransform.forward,
+                bounce: swing ? b.slapBounce : 0f, kickRootsL: kickL, kickRootsR: kickR);
+            // The animated slap bounce: squash and shove (above) plus the swing pivots' rocking; the rock is about the avatar's left-right axis.
+            var slap = SlapFxBuilder.Bounce(plan, layout, touch, RegionNames.Breast, b.slapBounce, swingL, swingR, ctx.AvatarRootTransform.right);
 
             // The colliders and receivers follow the avatar's own size parameter, when the body changes size with one.
             var followers = new List<SizeFollower>(touch.sizeFollowers);
@@ -118,6 +130,7 @@ namespace Softform.Ndmf
                 gravity = gravity,
                 writeDefaults = b.writeDefaults,
                 touch = touch,
+                slap = slap,
                 sizeScale = sizeScale,
                 intensity = IntensityBuilder.Build(b),
                 grabVariants = plan.allowOthersGrab,
@@ -139,7 +152,7 @@ namespace Softform.Ndmf
         /// chain (outside the PhysBone) so the animator can rotate the whole chain without the simulation fighting it.
         /// </summary>
         static List<Transform> SideRig(string side, Transform parent, List<Transform> chain, bool splay, bool left, float presetFactor,
-            List<PivotInfo> pivots)
+            List<PivotInfo> pivots, List<Transform> swingPivots = null)
         {
             var attach = parent;
             if (splay)
@@ -148,6 +161,14 @@ namespace Softform.Ndmf
                 pivot.SetPositionAndRotation(chain[0].position, chain[0].rotation); // same pose as proxy 0: rest is unchanged
                 pivots.Add(new PivotInfo { pivot = pivot, left = left, presetFactor = presetFactor });
                 attach = pivot;
+            }
+            if (swingPivots != null)
+            {
+                // The slap swing rocks this pivot (animated, outside the PhysBone like the splay one); the constraint copies it onto the real bone.
+                var swing = ProxyChainBuilder.NewChild($"SlapSwing_{side}", attach);
+                swing.SetPositionAndRotation(chain[0].position, chain[0].rotation);
+                swingPivots.Add(swing);
+                attach = swing;
             }
             return ProxyChainBuilder.BuildSide($"Proxy_{side}", attach, chain);
         }

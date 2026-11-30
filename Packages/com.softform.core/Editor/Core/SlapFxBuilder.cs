@@ -16,6 +16,9 @@ namespace Softform.Core
             public string hitParam;      // the slap contact's value of that side: a one-frame 0 / 1 pulse (already gated by the audience toggles)
             public string bounceParam;   // the floats the animator writes the damped bounce into (null when the bounce is off)
             public string reboundParam;
+            public List<Transform> swingPivots; // breasts: the pivots above each preset's proxy chain that the bounce rocks (null = none)
+            public Vector3 swingAxis;           // world axis they rotate about
+            public float swingDegrees;          // peak angle at full bounce
         }
 
         public readonly List<Side> sides = new List<Side>();
@@ -45,6 +48,41 @@ namespace Softform.Core
             }
         }
 
+        const float SwingDegrees = 30f; // breasts: peak rock of the chain at Slap bounce 1 (the default 0.5 gives 15)
+
+        /// <summary>The slap contact of one side (raw, or gated by the audience toggles), or null when that side has no slap receiver.</summary>
+        static string HitInput(TouchAnimatorInputs touch, RegionNames names, string side) =>
+            touch.smoothing.FirstOrDefault(d => d.output == $"{names.prefix}/Hit/{side}")?.input;
+
+        /// <summary>
+        /// Breasts: the animated slap bounce only (no sound or particles). The animator writes the damped oscillation into the bounce floats that
+        /// squash and shove the bone (<see cref="TouchBuilder"/>), and rocks the swing pivots, which the rotation constraints copy onto the real
+        /// bone. Null when the slap is off or the bounce is 0.
+        /// </summary>
+        internal static SlapFxInputs Bounce(BreastPlan plan, BreastLayout layout, TouchAnimatorInputs touch, RegionNames names, float amount,
+            List<Transform> pivotsL, List<Transform> pivotsR, Vector3 axis)
+        {
+            if (!plan.touchImpact || amount <= 0f) return null;
+            var result = new SlapFxInputs();
+            foreach (var side in layout.Sides)
+            {
+                string s = side.left ? "L" : "R";
+                string hit = HitInput(touch, names, s);
+                if (hit == null) continue;
+                result.sides.Add(new SlapFxInputs.Side
+                {
+                    label = s,
+                    hitParam = hit,
+                    bounceParam = TouchBuilder.BounceParam(names, s, false),
+                    reboundParam = TouchBuilder.BounceParam(names, s, true),
+                    swingPivots = side.left ? pivotsL : pivotsR,
+                    swingAxis = axis,
+                    swingDegrees = SwingDegrees * amount,
+                });
+            }
+            return result.sides.Count == 0 ? null : result;
+        }
+
         /// <summary>Null when the slap is off or the sound, the particles and the bounce all are.</summary>
         internal static SlapFxInputs Build(BuildContext ctx, SoftformGlutes g, BreastPlan plan, BreastLayout layout, TouchAnimatorInputs touch, RegionNames names)
         {
@@ -64,8 +102,8 @@ namespace Softform.Core
             {
                 string s = side.left ? "L" : "R";
                 // the slap contact of this side (raw, or gated by the audience toggles) is what switches the effect on
-                var smoothing = touch.smoothing.FirstOrDefault(d => d.output == $"{names.prefix}/Hit/{s}");
-                if (smoothing == null) continue;
+                string hitInput = HitInput(touch, names, s);
+                if (hitInput == null) continue;
 
                 Transform fx = null;
                 if (objects)
@@ -84,7 +122,7 @@ namespace Softform.Core
                 {
                     label = s,
                     fx = fx,
-                    hitParam = smoothing.input,
+                    hitParam = hitInput,
                     bounceParam = bounce ? TouchBuilder.BounceParam(names, s, false) : null,
                     reboundParam = bounce ? TouchBuilder.BounceParam(names, s, true) : null,
                 });
