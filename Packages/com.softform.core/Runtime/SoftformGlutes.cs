@@ -69,10 +69,7 @@ namespace Softform
         [Range(0.3f, 1.5f)] public float thighLengthRight = 1f;
         [Tooltip("Off (default): the capsule is shrunk automatically until it does not touch the glute at rest, because a collider that overlaps the glute holds it displaced. On: it is built at exactly the size above, even if it overlaps.")]
         public bool thighKeepSize = false;
-        [Tooltip("A flat collider at the avatar's floor: when sitting or lying on the ground the glutes flatten against it. It does not help on chairs. Built at upload only: there is no radial toggle.")]
-        public bool floorPlane = false;
-        [Tooltip("Height of the floor plane above the avatar's origin, in meters.")]
-        [Range(-0.2f, 0.5f)] public float floorOffset = 0.02f;
+        // floorPlane and floorOffset live in SoftformRegion (the breasts use them too).
 
         [Header("Volume")]
         [Tooltip("How much the glutes squash when they are displaced (a hit, a landing, sitting). A harder movement squashes more, and it fades with the bounce. 0 = no volume effect.")]

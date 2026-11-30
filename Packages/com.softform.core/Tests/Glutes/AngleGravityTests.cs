@@ -50,6 +50,33 @@ namespace Softform.Tests
             avatar.GetComponentsInChildren<VRCPhysBone>(true).Where(p => p.name.StartsWith(prefix)).ToArray();
 
         [Test]
+        public void Build_FloorPlane_IsOneSharedPlane_ThatEveryBreastPhysBoneLists()
+        {
+            var b = Rig(GravityMode.Off);
+            b.floorPlane = true; // off by default
+            b.floorOffset = 0.1f;
+            AvatarProcessor.ProcessAvatar(_avatar);
+
+            var floors = _avatar.GetComponentsInChildren<VRCPhysBoneCollider>(true)
+                .Where(c => c.shapeType == VRC.Dynamics.VRCPhysBoneColliderBase.ShapeType.Plane).ToList();
+            Assert.AreEqual(1, floors.Count, "one shared plane");
+            Assert.AreEqual("SF_BP_Floor", floors[0].name);
+            Assert.AreEqual(0.1f, floors[0].transform.position.y - _avatar.transform.position.y, 1e-4f, "at the floor height");
+            var pbs = PhysBones(_avatar, "SF_BP_Preset");
+            Assert.IsNotEmpty(pbs);
+            foreach (var pb in pbs) CollectionAssert.Contains(pb.colliders, floors[0]);
+        }
+
+        [Test]
+        public void Build_WithoutFloorPlane_BuildsNoPlane()
+        {
+            Rig(GravityMode.Off);
+            AvatarProcessor.ProcessAvatar(_avatar);
+            Assert.IsEmpty(_avatar.GetComponentsInChildren<VRCPhysBoneCollider>(true)
+                .Where(c => c.shapeType == VRC.Dynamics.VRCPhysBoneColliderBase.ShapeType.Plane));
+        }
+
+        [Test]
         public void Build_AngleMode_MakesTwoPlumbPhysBones_AndNoPostureContacts()
         {
             Rig(GravityMode.Angle);

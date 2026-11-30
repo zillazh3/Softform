@@ -49,6 +49,8 @@ namespace Softform
                 new Group(CollisionGroup, "g.collision", false, "breastColliders", "mirrorCollision", "physBoneRadiusMode", "radius", "radiusCurve",
                     "colliderMode", "colliderShape", "manualRadius", "manualStretch", "colliderOffset", "colliderRotation", "colliderSizeScale",
                     "limitRadiusToNeighbour", "touchOffset", "touchRadius", "hitOffset", "hitRadius", "hitSizeScale", "collisionRight"),
+                new Group("colliders", "g.colliders", false, "floorPlane"),
+                new Group("collidersMore", "g.collidersMore", true, "floorOffset"),
                 new Group("intensity", "g.intensity", true, "seatedIntensity", "afkIntensity", "idleIntensity", "speedFullAt", "braParameter", "braIntensity"),
                 new Group("hands", "g.hands", true, "handColliders")),
             new Tab("effects", "tab.effects",
@@ -131,6 +133,7 @@ namespace Softform
                 case "touchMutual": return b.touchOthers != TouchMode.Off || b.touchMutual;
 
                 case "manualRadius": case "manualStretch": return b.colliderMode == ColliderMode.Manual;
+                case "floorOffset": return b.floorPlane;
                 case "sizeParameter": case "sizeMin": case "sizeDefault": case "sizeMax": return b.manualSizeSource;
                 default: return true;
             }

@@ -146,6 +146,8 @@ namespace Softform
             }
 
             if (r is SoftformGlutes glutes) AddGluteExtras(glutes, root, layout, reference, list);
+            if (r.floorPlane)
+                list.Add(new Volume { region = r, kind = VolumeKind.Floor, left = true, center = root.position + root.up * r.floorOffset, axis = root.up });
             return list;
         }
 
@@ -181,8 +183,6 @@ namespace Softform
                     list.Add(new Volume { region = g, kind = VolumeKind.Thigh, left = left, chain = chain, center = center, axis = axis,
                         radius = built * ratio, height = Mathf.Max(length, 2f * built) * ratio });
             }
-            if (g.floorPlane)
-                list.Add(new Volume { region = g, kind = VolumeKind.Floor, left = true, center = root.position + root.up * g.floorOffset, axis = root.up });
         }
 
         // ---- overlap (the test probe)

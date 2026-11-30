@@ -45,6 +45,8 @@ namespace Softform.Core
         public int VirtualPresetCount => allowOthersGrab ? 2 : 1;
         /// <summary>One capsule collider per breast, each in the other side's PhysBone collider list (needs both sides).</summary>
         public bool breastColliders;
+        /// <summary>A floor plane every breast PhysBone lists (breasts only: the glutes read their own toggle).</summary>
+        public bool floorPlane;
         /// <summary>Own-hand PhysBone colliders the preset PhysBones listen to (manual list or auto-detected).</summary>
         public List<VRC.Dynamics.VRCPhysBoneColliderBase> handColliders = new List<VRC.Dynamics.VRCPhysBoneColliderBase>();
 
@@ -119,6 +121,7 @@ namespace Softform.Core
             plan.allowOthersGrab = b.allowOthersGrab;
             plan.handColliders = HandColliders.Resolve(b);
             plan.breastColliders = b.breastColliders && plan.SideCount == 2;
+            plan.floorPlane = b.floorPlane;
 
             // One PhysBone per side, always: a grab, stretch or push on one breast never moves the other (they would share the
             // grab outputs and the collision radius otherwise), splay needs a pivot per side, and each side can list the

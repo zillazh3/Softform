@@ -148,7 +148,7 @@ namespace Softform.Tests
         {
             var b = Rig(out _, out _, out _);
             var baseline = PerfCounter.Compute(b);
-            Assert.AreEqual(8, baseline.contacts); // default: plumb sender + 5 posture receivers + 2 touch receivers
+            Assert.AreEqual(7, baseline.contacts); // default: plumb sender + 4 posture receivers + 2 touch receivers
 
             b.touchTop = true;
             Assert.AreEqual(baseline.contacts + 2, PerfCounter.Compute(b).contacts);
@@ -189,6 +189,20 @@ namespace Softform.Tests
             Assert.AreEqual(2, s.colliders);                // one capsule per breast
             Assert.AreEqual(4, s.collisionChecks);          // 4 proxies x the other breast's collider
             b.breastColliders = false;
+            Assert.AreEqual(0, PerfCounter.Compute(b).colliders);
+        }
+
+        [Test]
+        public void Compute_FloorPlaneIsOneColliderAndEachProxyChecksIt()
+        {
+            var b = Rig(out _, out _, out _);
+            b.gravityMode = GravityMode.Off;
+            b.breastColliders = false;
+            b.floorPlane = true; // off by default
+            var s = PerfCounter.Compute(b);
+            Assert.AreEqual(1, s.colliders);
+            Assert.AreEqual(4, s.collisionChecks); // 4 proxies x the floor
+            b.floorPlane = false;
             Assert.AreEqual(0, PerfCounter.Compute(b).colliders);
         }
 

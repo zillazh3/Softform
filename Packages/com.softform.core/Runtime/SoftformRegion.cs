@@ -191,6 +191,12 @@ namespace Softform
             public float atMin, atDefault, atMax;
         }
 
+        [Header("Floor")]
+        [Tooltip("A flat collider at the avatar's floor: when you lie or sit on the ground, or on a bed whose surface is at the avatar's origin, the region flattens against it. The plane follows the avatar's own up direction, so it does not work with a station that tilts the whole avatar. Built at upload only: there is no radial toggle.")]
+        public bool floorPlane = false;
+        [Tooltip("Height of the floor plane above the avatar's origin, in meters. Raise it to match a bed or other surface you lie on.")]
+        [Range(-0.2f, 0.5f)] public float floorOffset = 0.02f;
+
         [Header("Collider shape")]
         [Tooltip("Manual: you set the radius, height and offset yourself (reliable, the default). AutoDetect (experimental): measures the shape from the body mesh; it can fail on some meshes, and the offset and size below still apply on top of it.")]
         public ColliderMode colliderMode = ColliderMode.Manual;

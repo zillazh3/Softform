@@ -54,7 +54,7 @@ namespace Softform.Core
                 if (g.leftBase) result.left = Thigh(g, avatarRoot, true);
                 if (g.rightBase) result.right = Thigh(g, avatarRoot, false);
             }
-            if (g.floorPlane) result.floor = Floor(g, avatarRoot);
+            if (g.floorPlane) result.floor = Floor(g, avatarRoot, "SF_GP_Floor");
             return result;
         }
 
@@ -273,9 +273,9 @@ namespace Softform.Core
         /// A plane at the avatar's floor. Assumption, not verified against the SDK source: the plane's normal is the holder's local +Y and bones
         /// are kept on that side (Inside Bounds off). Check it with the collider's scene gizmo.
         /// </summary>
-        static VRCPhysBoneCollider Floor(SoftformGlutes g, Transform avatarRoot)
+        internal static VRCPhysBoneCollider Floor(SoftformRegion g, Transform avatarRoot, string name)
         {
-            var holder = ProxyChainBuilder.NewChild("SF_GP_Floor", avatarRoot);
+            var holder = ProxyChainBuilder.NewChild(name, avatarRoot);
             holder.SetPositionAndRotation(avatarRoot.position + avatarRoot.up * g.floorOffset, avatarRoot.rotation);
             var collider = holder.gameObject.AddComponent<VRCPhysBoneCollider>();
             collider.shapeType = VRCPhysBoneColliderBase.ShapeType.Plane;

@@ -380,9 +380,9 @@ namespace Softform
             A("f.thighOffset", "Thigh collider offset", "Offset del collider de muslo");
             A("t.thighOffset", null, "Desplazamiento en metros respecto al hueso del muslo, en ejes del avatar: X hacia afuera (se espeja en el lado derecho), Y arriba, Z adelante. Usa el gizmo de la escena para ajustarlo.");
             A("f.floorPlane", "Floor plane", "Plano de piso");
-            A("t.floorPlane", null, "Un collider plano a la altura del piso del avatar: si te sientas o te recuestas en el piso, los glúteos se aplastan contra él. No ayuda en sillas. Se activa solo desde aquí, no desde el menú radial.");
+            A("t.floorPlane", null, "Un collider plano a la altura del piso del avatar: si te sientas o te recuestas en el piso, o en una cama cuya superficie esté en el origen del avatar, la zona se aplasta contra él. No sirve en sillas ni con una estación que incline todo el avatar. Se activa solo desde aquí, no desde el menú radial.");
             A("f.floorOffset", "Floor height", "Altura del piso");
-            A("t.floorOffset", null, "Altura del plano sobre el origen del avatar, en metros.");
+            A("t.floorOffset", null, "Altura del plano sobre el origen del avatar, en metros. Súbela para igualar la altura de una cama u otra superficie donde te recuestes.");
             A("f.volumeSquash", "Squash", "Aplastar");
             A("t.volumeSquash", null, "Cuánto se aplastan los glúteos cuando se desplazan (un golpe, un aterrizaje, sentarte). Más fuerte el movimiento, más aplastamiento; se desvanece con el rebote. 0 = sin efecto de volumen.");
             A("f.volumeSpread", "Spread", "Abrir hacia los lados");

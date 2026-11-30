@@ -48,10 +48,11 @@ namespace Softform.Core
                 if (plan.leftChain != null) presetTransforms += BreastPlan.ProxyCount(plan.leftChain);
                 if (plan.rightChain != null) presetTransforms += BreastPlan.ProxyCount(plan.rightChain);
                 s.transforms += presetTransforms;
-                // every proxy against every collider in its PhysBone's list: own hands, plus the other breast's collider
-                s.collisionChecks += presetTransforms * (plan.handColliders.Count + (plan.breastColliders ? 1 : 0));
+                // every proxy against every collider in its PhysBone's list: own hands, the other breast's collider and the floor plane
+                s.collisionChecks += presetTransforms * (plan.handColliders.Count + (plan.breastColliders ? 1 : 0) + (plan.floorPlane ? 1 : 0));
             }
             if (plan.breastColliders) s.colliders += 2; // one capsule per breast
+            if (plan.floorPlane) s.colliders += 1;
             if (plan.leftChain != null) s.constraints += BreastPlan.ConstrainedCount(plan.leftChain);
             if (plan.rightChain != null) s.constraints += BreastPlan.ConstrainedCount(plan.rightChain);
             s.syncedBits = 1; // BP/On
