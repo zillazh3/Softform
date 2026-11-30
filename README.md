@@ -24,7 +24,7 @@ Breasts and glutes with PhysBone presets, gravity, touch and slap. Built when yo
 
 | | |
 |---|---|
-| **Presets that feel right** | 15 breast presets and 3 glute presets. Edit them, save your own, or share them as JSON. |
+| **Presets that feel right** | 16 breast presets and 3 glute presets. Edit them, save your own, or share them as JSON. |
 | **Gravity and posture** | Stretch, squash and splay follow how the body leans. |
 | **Touch and slap** | Hands (yours and other players') flatten the body. A slap adds a sound, a particle burst and a wobble. |
 | **Follows your sizes** | Colliders and contacts follow the avatar's own size blendshapes. |

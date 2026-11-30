@@ -2,6 +2,34 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.3.1] - 2026-11-30
+
+### Added
+- **Angle gravity mode** (experimental, test it in VRChat first): the posture (front, back, sides) is read from two plumb PhysBones through their `_Angle` parameters and turned into the same weights the receivers gave, so splay, stretch and the size gate work as before, with **no gravity contacts** (2 contacts left in the default breast build). Plumb stays the default.
+- **Integration type** (Simplified / Advanced) on every preset, the native VRC PhysBone modes. Simplified shows Pull and Spring; Advanced (the default, and what every existing avatar keeps) shows Pull, Momentum and Stiffness. Each mode keeps its own values, so switching never loses them, and Gravity, Immobile, limits and Stretch / Squish are shared. Picking a preset or importing JSON keeps the mode you selected. Built-in presets fold Stiffness into Spring (Spring = Momentum x (1 - Stiffness), since Simplified has no Stiffness and Spring and Momentum are the same VRCPhysBone field). VRChat documents no conversion: it is a model, so tune in Play Mode. Preset JSON files gain `physBone.spring`; files without `integrationType` load as Advanced.
+- **Bouncy Jelly** (experimental): soft viscoelastic bounce with smooth secondary oscillations and subtle compression.
+
+- **Collision tools, the same in Breasts and Glutes** (*Physics > Collision*): PhysBone radius (Follow collider or Manual) with a radius curve, collider shape (capsule or sphere), offset, rotation and size, and a slap detection (Hit) volume with its own offset and size, all per side with a **Mirror collision** toggle and *Mirror left → right / right → left* copy buttons. Saved components that had Mirror L/R off keep their sides.
+- **Scene View editing for both modules**: every volume drawn with a dark outer stroke, line styles and tags per kind, dimmer inside the mesh, X-ray and selected-only modes, click-to-select dots and a volume list, Move / Rotate / Size handles that write through Undo and prefab overrides, and a **test probe** (centered hit, near miss, opposite side) that previews geometric overlap. The probe is geometric only; verify the real slap in VRChat.
+
+- **Edit at the previewed size**: the size bar of the preview is the state the Collision fields and the Scene View handles edit. At 0 they change the base values; with a size blendshape showing (100 % or any point in between) they change that blendshape's adjustment, solved so the current weight shows exactly what was set. Adjustments now also carry rotation, Hit offset, Hit size and PhysBone radius, with their own right-side values when Mirror collision is off. The per-blendshape field list is replaced by a read-only summary with a reset button each; old saved adjustments (offset and size) keep working.
+- **Touch contact**: the touch receiver (the one that flattens the region when a hand presses it) gets its own offset and radius in meters (0 = automatic, as before), independent of the collider, Contact size and the neighbour limit, and it varies with each size blendshape like the Hit. The Scene View panel row is now **Touch | Slap**: one click selects that contact with the Size tool, and the field types its radius; clicking the lit button again returns to the collider and the previous tool.
+- **Hit radius**: the Scene View panel has a **Slap** row (selects the Hit with the Size tool and takes the radius in meters, saved as the shown blendshape's adjustment when one is showing). The slap volume has its own radius in meters (0 = automatic, as before), independent of the collider, Contact size and the neighbour limit, and it varies with each size blendshape. On Glutes the PhysBone radius follows the size too; on Breasts it stays at the base value because VRChat cannot animate a PhysBone radius.
+
+### Changed
+- **Plumb gravity no longer builds the Down receiver** (no effect ever read it): the default breast build is 7 contacts instead of 8. Nothing changes in what you see.
+- **Bouncy, Bouncy Heavy and Bouncy Perky** retuned for smoother, jelly-like motion: wide limits and a moderate Immobile so they move freely, almost no Stiffness (just enough to damp repeated impulses), lower Gravity Falloff, and a smaller, correct Max Stretch.
+- **Glute Bouncy** is based on Bouncy Heavy (more Momentum, wide limits, slower return) but a little firmer, so glutes read as muscle under fat rather than as the chest: higher Immobile, a bit more Stiffness, smaller limits and stretch. It keeps the glute-specific Gravity Falloff (0.6, rests with a little sag) and splay.
+
+### Fixed
+- **Mirror collision**: the *Mirror right → left* button is hidden while Mirror collision is on (it copied hidden values over the visible left ones), and the Mirror buttons now also copy the per-blendshape adjustments and, on Glutes, the thigh capsule values.
+- **Old components with Mirror L/R off** keep the right side's per-blendshape adjustments when they migrate, and a new component no longer runs that migration on its first edit.
+- **PhysBone radius handle** no longer climbs to its maximum while the neighbour limit is capping the drawn radius, and the rotation handle no longer stores a 360 degree jump when an angle crosses 180 at a previewed size.
+- **PhysBone volumes smaller than the preview on scaled rigs.** The radius was written to the PhysBone as-is, but VRChat multiplies it by the scale of the proxy chain (which inherits the hips' or chest's scale), so a rig or armature scaled below 1 got a smaller volume than the one drawn. The radius is now divided by that scale at build time, so the built volume, the preview and the SDK gizmo all measure the value you set. Nothing changes on scale-1 rigs. The glute preview also no longer multiplies the radius by the glute bone's scale.
+- **Max Stretch** was passed to VRChat as a multiple (1.10) but VRChat reads it as extra length, so presets could stretch to about 2.1x the bone. All built-in presets, the JSON importer default and the tooltip now use extra length (0.10 = 10 % longer). Avatars already set up keep their saved values; pick the preset again to get the fix. JSON files exported before this change still hold the old 1.x values.
+
 ## [0.3.0] - 2026-11-27
 
 First public release (beta).
