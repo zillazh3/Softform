@@ -107,12 +107,7 @@ namespace Softform
             SessionState.SetBool(FoldKey, open);
             if (!open) return;
 
-            EditorGUI.BeginChangeCheck();
-            BreastPreview.ShowColliders = EditorGUILayout.ToggleLeft(Loc.T("pv.colliders"), BreastPreview.ShowColliders);
-            BreastPreview.ShowTouch = EditorGUILayout.ToggleLeft(Loc.T("pv.touch"), BreastPreview.ShowTouch);
-            BreastPreview.ShowPhysBone = EditorGUILayout.ToggleLeft(Loc.T("pv.physbone"), BreastPreview.ShowPhysBone);
-            BreastPreview.ShowKeys = EditorGUILayout.ToggleLeft(Loc.T("pv.keys"), BreastPreview.ShowKeys);
-            if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
+            CollisionInspector.PreviewToggles();
 
             if (Application.isPlaying)
             {
@@ -240,36 +235,33 @@ namespace Softform
             }
         }
 
-        /// <summary>Offset and size of the colliders at weight 100 of each size blendshape; applied in proportion to its weight.</summary>
+        /// <summary>
+        /// What each size blendshape changes at weight 100, read-only: the adjustments are made by editing the collision values while the size bar
+        /// shows that blendshape (see <see cref="ShapeState"/>), not here. Each one can be reset.
+        /// </summary>
         internal static void DrawShapeAdjust(SoftformRegion b)
         {
             if (b.sizeBlendshapes.Count == 0) return;
             EditorGUILayout.LabelField(Loc.T("adj.title"), EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(Loc.T(b is SoftformGlutes ? "adj.gluteHelp" : "adj.help"), MessageType.None);
+            EditorGUILayout.HelpBox(Loc.T("adj.help"), MessageType.None);
 
+            string reset = null;
+            int shown = 0;
             foreach (var shape in b.sizeBlendshapes)
             {
-                if (string.IsNullOrEmpty(shape)) continue;
                 var adjust = b.shapeAdjustments.Find(a => a != null && a.shape == shape);
-                var offset = adjust != null ? adjust.offset : Vector3.zero;
-                float scale = adjust != null ? adjust.sizeScale : 1f;
-
-                EditorGUI.BeginChangeCheck();
-                offset = EditorGUILayout.Vector3Field(Loc.F("adj.offset", shape), offset);
-                scale = EditorGUILayout.Slider(Loc.F("adj.size", shape), scale, 0.25f, 4f);
-                if (!EditorGUI.EndChangeCheck()) continue;
-
-                Undo.RecordObject(b, "Adjust Softform size blendshape");
-                if (adjust == null)
+                if (adjust == null) continue;
+                string text = ShapeState.Describe(adjust);
+                if (text.Length == 0) continue;
+                shown++;
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    adjust = new SoftformRegion.ShapeAdjust { shape = shape };
-                    b.shapeAdjustments.Add(adjust);
+                    EditorGUILayout.LabelField(new GUIContent(shape, text), new GUIContent(text), EditorStyles.miniLabel);
+                    if (GUILayout.Button(Loc.T("adj.reset"), EditorStyles.miniButton, GUILayout.Width(64f))) reset = shape;
                 }
-                adjust.offset = offset;
-                adjust.sizeScale = scale;
-                EditorUtility.SetDirty(b);
-                SceneView.RepaintAll();
             }
+            if (shown == 0) EditorGUILayout.LabelField(Loc.T("adj.none"), EditorStyles.miniLabel);
+            if (reset != null) ShapeState.Reset(b, reset);
         }
 
         internal static void DrawReadWrite(SoftformRegion b)

@@ -54,7 +54,6 @@ namespace Softform.Ndmf
             // The glute shape (manual by default, AutoDetect is experimental) sizes the touch receivers and, when on, the glute-to-glute colliders.
             var layout = BreastLayout.Compute(g, plan);
             var colliders = GluteColliderBuilder.Build(g, avatarRoot, layout);
-            float physBoneRadius = GluteColliderBuilder.PhysBoneRadius(g, layout.shapeScale); // follows the size blendshapes' adjustments at the load size
 
             // One PhysBone per side, always: moving one glute never moves the other. The chain set is built once, and again as the "others can
             // grab" variant when Allow Grab is on (the animator picks the live one with GP/GrabOthers).
@@ -79,7 +78,9 @@ namespace Softform.Ndmf
                     if (thigh) list.Add(thigh);
                     if (otherGlute) list.Add(otherGlute); // each glute pushes against the other one, not against itself
                     if (colliders.floor) list.Add(colliders.floor);
-                    ProxyChainBuilder.AddPhysBone(root.gameObject, proxies[0], false, g.DataFor(left), prefix, physBoneRadius, list, grab);
+                    // follows the size blendshapes' adjustments at the load size
+                    float physBoneRadius = GluteColliderBuilder.PhysBoneRadius(g, left, layout.shapeScale, left ? layout.left : layout.right);
+                    ProxyChainBuilder.AddPhysBone(root.gameObject, proxies[0], false, g.DataFor(left), prefix, physBoneRadius, list, grab, g.CollisionFor(left));
                     roots.Add(root);
                     prefixes.Add(prefix);
                     return proxies;
@@ -108,8 +109,8 @@ namespace Softform.Ndmf
             if (colliders.right) followers.Add(new SizeFollower { transform = colliders.right.transform, left = false, keepPosition = true });
             // The PhysBone radius cannot be animated on avatars, but it follows the scale of its transforms: scaling each chain's root proxy (in
             // place, so the chain does not move) makes the PhysBone's collision and grab radius grow and shrink with the size, like the receivers.
-            foreach (var proxies in proxiesL) if (proxies != null) followers.Add(new SizeFollower { transform = proxies[0], left = true, keepPosition = true });
-            foreach (var proxies in proxiesR) if (proxies != null) followers.Add(new SizeFollower { transform = proxies[0], left = false, keepPosition = true });
+            foreach (var proxies in proxiesL) if (proxies != null) followers.Add(new SizeFollower { transform = proxies[0], left = true, keepPosition = true, physBone = g.physBoneRadiusMode == PhysBoneRadiusMode.Manual });
+            foreach (var proxies in proxiesR) if (proxies != null) followers.Add(new SizeFollower { transform = proxies[0], left = false, keepPosition = true, physBone = g.physBoneRadiusMode == PhysBoneRadiusMode.Manual });
             var sizeScale = SizeScaleBuilder.Build(g, plan, layout, followers);
 
             // Volume that follows how far each glute is displaced (a hit, a landing, a thigh pushing it).

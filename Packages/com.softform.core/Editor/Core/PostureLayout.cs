@@ -53,6 +53,26 @@ namespace Softform.Core
         }
 
         /// <summary>
+        /// Half-width, around 0.5, of the neutral band of a PhysBone <c>_Angle</c> value. Inside it the posture weights are 0: the plumb's
+        /// equilibrium sits a few degrees off the ideal because of its Pull, and a standing avatar must show no posture effect. The same
+        /// width as today's receivers (a weight starts about 54 degrees off the axis).
+        /// </summary>
+        public const float AngleDeadZone = 0.2f;
+
+        /// <summary>
+        /// Posture weights from a PhysBone angle parameter (0..1 = the end bone's angle from its rest direction over 180 degrees). The rest
+        /// points opposite to the positive posture, so 0 = the negative posture, 0.5 = neither (standing) and 1 = the positive one. Both weights
+        /// are 0 inside the dead zone and rise linearly to 1 at the ends; they are never both above 0.
+        /// </summary>
+        public static (float positive, float negative) AngleWeights(float angle)
+        {
+            float span = 0.5f - AngleDeadZone;
+            float d = angle - 0.5f;
+            if (d >= 0f) return (Mathf.Clamp01((d - AngleDeadZone) / span), 0f);
+            return (0f, Mathf.Clamp01((-d - AngleDeadZone) / span));
+        }
+
+        /// <summary>
         /// Splay coefficient for one side in one posture: +1 = falls toward the avatar's left, -1 = toward its right, 0 = none.
         /// Back: opposite directions (each breast to its own side). Side: both toward the ground.
         /// </summary>

@@ -32,7 +32,7 @@ namespace Softform.Core
             holder.SetPositionAndRotation(side.CenterWorld, Quaternion.FromToRotation(Vector3.up, side.AxisWorld)); // capsule axis = local Y
 
             var collider = holder.gameObject.AddComponent<VRCPhysBoneCollider>();
-            collider.shapeType = VRCPhysBoneColliderBase.ShapeType.Capsule;
+            collider.shapeType = side.sphere ? VRCPhysBoneColliderBase.ShapeType.Sphere : VRCPhysBoneColliderBase.ShapeType.Capsule;
             collider.radius = side.ToLocal(side.colliderRadius);
             collider.height = side.ToLocal(side.height);
             collider.position = Vector3.zero;

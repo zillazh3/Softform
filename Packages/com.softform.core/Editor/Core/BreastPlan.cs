@@ -23,6 +23,10 @@ namespace Softform.Core
         public bool sideReceivers;
         /// <summary>Plumb sensor + posture contacts are built (PC mode).</summary>
         public bool Plumb => gravityMode == GravityMode.Plumb;
+        /// <summary>Posture comes from PhysBone angle parameters: two plumb PhysBones, no contacts.</summary>
+        public bool Angle => gravityMode == GravityMode.Angle;
+        /// <summary>Either mode that knows the posture direction (front, back, sides): gravity effects and splay need it.</summary>
+        public bool HasPosture => Plumb || Angle;
         /// <summary>Per-side pivots above the proxy chains that the animator rotates (needs the Back/Side postures).</summary>
         public bool splay;
 
@@ -44,8 +48,8 @@ namespace Softform.Core
         /// <summary>Own-hand PhysBone colliders the preset PhysBones listen to (manual list or auto-detected).</summary>
         public List<VRC.Dynamics.VRCPhysBoneColliderBase> handColliders = new List<VRC.Dynamics.VRCPhysBoneColliderBase>();
 
-        /// <summary>Posture receivers created: Down, Front, Back and optionally Side_L / Side_R.</summary>
-        public int ReceiverCount => Plumb ? 3 + (sideReceivers ? 2 : 0) : 0;
+        /// <summary>Posture receivers created: Front, Back and optionally Side_L / Side_R (Down was never read by an effect).</summary>
+        public int ReceiverCount => Plumb ? 2 + (sideReceivers ? 2 : 0) : 0;
 
         public int SideCount => (leftChain != null ? 1 : 0) + (rightChain != null ? 1 : 0);
 
@@ -104,7 +108,7 @@ namespace Softform.Core
 
             plan.gravityMode = b.gravityMode;
             plan.sideReceivers = b.sideReceivers;
-            plan.splay = plan.Plumb && b.splayAngle > 0f;
+            plan.splay = plan.HasPosture && b.splayAngle > 0f;
             plan.touchOthers = b.touchOthers;
             plan.touchSelf = b.touchSelf;
             plan.touch = b.touchOthers != TouchMode.Off || b.touchSelf != TouchMode.Off;

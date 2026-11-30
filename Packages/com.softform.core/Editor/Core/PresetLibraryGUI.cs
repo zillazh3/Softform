@@ -12,11 +12,19 @@ namespace Softform
     /// </summary>
     internal static class PresetLibraryGUI
     {
-        internal static void Apply(SoftformRegion r, PresetData source)
+        /// <summary>
+        /// Loads a preset's values. Each side keeps the integration type it has now: Simplified and Advanced hold separate values, so
+        /// picking a preset never switches the mode. A preset loaded in the other mode only brings its values for the mode in use.
+        /// </summary>
+        internal static void Apply(SoftformRegion r, PresetData source, string undoName = "Load Softform preset")
         {
-            Undo.RecordObject(r, "Load Softform preset");
-            r.preset = source.Clone();
-            r.presetRight = source.Clone();
+            Undo.RecordObject(r, undoName);
+            var left = source.Clone();
+            left.integrationType = r.preset.integrationType;
+            var right = source.Clone();
+            right.integrationType = r.presetRight.integrationType;
+            r.preset = left;
+            r.presetRight = right;
             EditorUtility.SetDirty(r);
         }
 
@@ -43,7 +51,7 @@ namespace Softform
             var sources = entries.Select(e => e.data).ToList();
 
             // The popup shows the preset the component currently matches (or Custom) and applies a new choice at once (Undo works).
-            int match = sources.FindIndex(s => s.ValuesEqual(r.preset));
+            int match = sources.FindIndex(s => s.ValuesEqualIn(r.preset, r.preset.integrationType)); // in the mode the component uses
             var shown = new List<string>(names) { Loc.T("ui.custom") };
             int current = match >= 0 ? match : names.Count;
             int pick = EditorGUILayout.Popup(Loc.T("ui.preset"), current, shown.ToArray());
@@ -74,10 +82,7 @@ namespace Softform
                 EditorUtility.DisplayDialog("Softform", Loc.F("dlg.importError", error), Loc.T("dlg.ok"));
                 return;
             }
-            Undo.RecordObject(r, "Import Softform preset");
-            r.preset = parsed;
-            r.presetRight = parsed.Clone();
-            EditorUtility.SetDirty(r);
+            Apply(r, parsed, "Import Softform preset");
         }
 
         static void ExportJson(SoftformRegion r)

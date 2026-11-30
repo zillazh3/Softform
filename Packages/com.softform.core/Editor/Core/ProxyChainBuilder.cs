@@ -49,21 +49,32 @@ namespace Softform.Core
             return list;
         }
 
+        /// <summary>Scale VRChat applies to a PhysBone radius under <paramref name="t"/>: its largest absolute lossy scale (never 0).</summary>
+        internal static float ProxyScale(Transform t)
+        {
+            var s = t.lossyScale;
+            return Mathf.Max(1e-5f, Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+        }
+
+        /// <summary>The value to store in <c>VRCPhysBone.radius</c> so the volume is <paramref name="meters"/> in the world: the SDK multiplies it by the proxy scale.</summary>
+        internal static float ToProxyLocal(float meters, Transform proxyRoot) => meters / ProxyScale(proxyRoot);
+
         /// <summary>
         /// Adds the preset's PhysBone on <paramref name="owner"/>. Two chains under the owner use it as an ignored root
-        /// (multi-child Ignore); a single chain uses its first proxy as the root.
+        /// (multi-child Ignore); a single chain uses its first proxy as the root. <paramref name="radius"/> is in world meters.
         /// </summary>
         internal static VRCPhysBone AddPhysBone(GameObject owner, Transform root, bool multiChild, PresetData d, string parameterPrefix,
-            float radius, List<VRCPhysBoneColliderBase> colliders, bool grabOthers = false)
+            float radius, List<VRCPhysBoneColliderBase> colliders, bool grabOthers = false, SoftformRegion.CollisionSide collision = null)
         {
             var pb = owner.AddComponent<VRCPhysBone>();
             pb.version = VRCPhysBoneBase.Version.Version_1_1;
-            pb.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
+            pb.integrationType = d.integrationType;
             pb.rootTransform = root;
             pb.multiChildType = VRCPhysBoneBase.MultiChildType.Ignore;
             pb.pull = d.pull;
-            pb.spring = d.momentum; // "Momentum" in the Advanced inspector
-            pb.stiffness = d.stiffness;
+            // One SDK field: "Spring" in the Simplified inspector, "Momentum" in the Advanced one. Softform keeps a value for each mode.
+            pb.spring = d.integrationType == VRCPhysBoneBase.IntegrationType.Simplified ? d.spring : d.momentum;
+            pb.stiffness = d.stiffness; // Advanced only: the SDK ignores it in Simplified
             pb.gravity = d.gravity;
             pb.gravityFalloff = d.gravityFalloff;
             pb.immobileType = VRCPhysBoneBase.ImmobileType.AllMotion;
@@ -77,7 +88,8 @@ namespace Softform.Core
             pb.parameter = parameterPrefix; // outputs: <prefix>_IsGrabbed, _IsPosed, _Angle, _Stretch, _Squish
 
             // Own hands push the proxies; other players cannot (they interact through the touch receivers) and cannot grab.
-            pb.radius = radius; // without a radius the colliders would not touch the chain
+            pb.radius = ToProxyLocal(radius, root); // meters in the world; without a radius the colliders would not touch the chain
+            if (collision != null && !collision.CurveIsFlat()) pb.radiusCurve = new AnimationCurve(collision.radiusCurve.keys); // a flat curve adds nothing
             pb.colliders = new List<VRCPhysBoneColliderBase>(colliders);
             pb.allowCollision = VRCPhysBoneBase.AdvancedBool.Other;
             pb.collisionFilter = SelfOnly(pb.collisionFilter);

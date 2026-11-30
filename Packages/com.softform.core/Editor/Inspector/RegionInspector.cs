@@ -73,7 +73,7 @@ namespace Softform
             else
                 DrawInfo(perf);
 
-            serializedObject.ApplyModifiedProperties();
+            if (serializedObject.ApplyModifiedProperties()) SceneView.RepaintAll(); // an edit here shows in the Scene View at once
         }
 
         // ---- layout helpers
@@ -121,6 +121,14 @@ namespace Softform
             if (fields.Count == 0) return;
 
             string title = Loc.T(group.titleKey);
+            if (group.id == InspectorLayout.CollisionGroup)
+            {
+                // one drawer for both modules: its fields are listed in the layout (so every field is accounted for) but drawn together
+                EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+                CollisionInspector.Draw(serializedObject, (SoftformRegion)target);
+                EditorGUILayout.Space(2);
+                return;
+            }
             if (group.advanced)
             {
                 if (!Foldout($"{target.GetType().Name}.{tabId}.{group.id}", Loc.F("ui.advanced", title), false)) return;
@@ -156,7 +164,7 @@ namespace Softform
         // ---- field helpers
 
         /// <summary>Popup with localized value names (the enums are declared 0..n-1, so the index is the value).</summary>
-        protected static void EnumField(SerializedProperty p, GUIContent label, Type enumType)
+        internal static void EnumField(SerializedProperty p, GUIContent label, Type enumType)
         {
             var shown = Enum.GetNames(enumType).Select(n => new GUIContent(Loc.T($"e.{enumType.Name}.{n}", n))).ToArray();
             EditorGUI.BeginChangeCheck();
@@ -164,11 +172,15 @@ namespace Softform
             if (EditorGUI.EndChangeCheck()) p.enumValueIndex = index;
         }
 
-        /// <summary>One preset's values, each with its own localized label and tooltip, under a foldout.</summary>
+        /// <summary>
+        /// One preset's values, each with its own localized label and tooltip, under a foldout. Only the integration-specific values of the
+        /// selected mode are shown (Simplified: Spring; Advanced: Momentum and Stiffness); the hidden ones keep their values.
+        /// </summary>
         protected static void DrawPresetValues(SerializedProperty p, GUIContent label)
         {
             p.isExpanded = EditorGUILayout.Foldout(p.isExpanded, label, true);
             if (!p.isExpanded) return;
+            bool simplified = p.FindPropertyRelative("integrationType").intValue == (int)VRC.Dynamics.VRCPhysBoneBase.IntegrationType.Simplified;
             var child = p.Copy();
             var end = p.GetEndProperty();
             bool enter = true;
@@ -176,6 +188,7 @@ namespace Softform
                 while (child.NextVisible(enter) && !SerializedProperty.EqualContents(child, end))
                 {
                     enter = false;
+                    if (simplified ? child.name == "momentum" || child.name == "stiffness" : child.name == "spring") continue;
                     EditorGUILayout.PropertyField(child, Loc.Label(child), true);
                 }
         }

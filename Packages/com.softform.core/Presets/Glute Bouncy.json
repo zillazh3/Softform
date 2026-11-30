@@ -3,22 +3,23 @@
     "name": "Glute Bouncy",
     "integrationType": "Advanced",
     "physBone": {
-        "pull": 0.2,
-        "momentum": 0.7,
+        "pull": 0.18,
+        "spring": 0.76,
+        "momentum": 0.8,
         "stiffness": 0.05,
         "gravity": 0.1,
         "gravityFalloff": 0.6,
-        "immobile": 0.4
+        "immobile": 0.55
     },
     "limits": {
-        "maxPitch": 35.0,
-        "maxYaw": 25.0,
-        "maxStretch": 1.15,
-        "maxSquish": 0.25,
-        "stretchMotion": 0.3
+        "maxPitch": 36.0,
+        "maxYaw": 24.0,
+        "maxStretch": 0.08,
+        "maxSquish": 0.14,
+        "stretchMotion": 0.28
     },
     "softform": {
         "splayFactor": 1.1
     },
-    "notes": "Like a basketball: a hard hit bounces high and keeps bouncing, then slowly settles."
+    "notes": "Muscular bounce: a hard hit or a landing makes it bounce with weight, but it stays tighter than the chest and settles after a few swings."
 }

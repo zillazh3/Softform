@@ -120,10 +120,10 @@ namespace Softform.Core
             // AutoDetect: the measured radius (the manual one is ignored while the measurement works)
             var thigh = ThighBone(g, left);
             if (thigh && AutoThighFit(g, left, thigh, out var fit)) return fit.radius;
-            return left || g.mirrorLR ? g.thighRadius : g.thighRadiusRight;
+            return left || g.mirrorCollision ? g.thighRadius : g.thighRadiusRight;
         }
-        internal static Vector3 RequestedOffset(SoftformGlutes g, bool left) => left || g.mirrorLR ? g.thighOffset : g.thighOffsetRight;
-        internal static float RequestedLength(SoftformGlutes g, bool left) => left || g.mirrorLR ? g.thighLength : g.thighLengthRight;
+        internal static Vector3 RequestedOffset(SoftformGlutes g, bool left) => left || g.mirrorCollision ? g.thighOffset : g.thighOffsetRight;
+        internal static float RequestedLength(SoftformGlutes g, bool left) => left || g.mirrorCollision ? g.thighLength : g.thighLengthRight;
 
         const float RestMargin = 0.003f;     // meters of clearance between the thigh capsule and the glute at rest
         const float MinThighRadius = 0.02f;  // below this there is no room for a useful capsule: it is not built
@@ -135,16 +135,12 @@ namespace Softform.Core
         }
 
         /// <summary>
-        /// The PhysBone radius: the component's, grown by <paramref name="shapeScale"/> (the size blendshape adjustments at the size the avatar
-        /// loads with, <see cref="BreastLayout.shapeScale"/>), and with Limit radius to neighbour never more than 0.45 x the distance between the
-        /// two glute bases, so grabbing one glute cannot move the other.
+        /// The PhysBone radius of a side in world meters (see <see cref="BreastLayout.PhysBoneRadius"/>): the side's own, grown by
+        /// <paramref name="shapeScale"/> (the size blendshape adjustments at the size the avatar loads with, <see cref="BreastLayout.shapeScale"/>).
+        /// Without a <paramref name="side"/> layout, Follow collider mode falls back to the radius set on the component.
         /// </summary>
-        internal static float PhysBoneRadius(SoftformGlutes g, float shapeScale = 1f)
-        {
-            float radius = g.radius * shapeScale;
-            if (!g.limitRadiusToNeighbour || !g.leftBase || !g.rightBase) return radius;
-            return Mathf.Max(0.02f, Mathf.Min(radius, BreastLayout.MaxFractionOfDistance * Vector3.Distance(g.leftBase.position, g.rightBase.position)));
-        }
+        internal static float PhysBoneRadius(SoftformGlutes g, bool left, float shapeScale = 1f, SideLayout side = null) =>
+            BreastLayout.PhysBoneRadius(g, left, side, shapeScale);
 
         /// <summary>The glute chain at rest (world points, with a fallback tip for a single bone) and the PhysBone collision radius in world units.</summary>
         static Vector3[] GlutePoints(SoftformGlutes g, bool left, out float physBoneRadius)
@@ -154,8 +150,7 @@ namespace Softform.Core
             if (!bone) return new Vector3[0];
             var chain = BreastPlan.ResolveChain(bone, left ? g.leftEnd : g.rightEnd, out string error);
             if (error != null) return new Vector3[0];
-            var s = bone.lossyScale;
-            physBoneRadius = PhysBoneRadius(g) * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+            physBoneRadius = PhysBoneRadius(g, left); // world meters: the build divides by the proxy scale
             var points = new System.Collections.Generic.List<Vector3>();
             foreach (var t in chain) points.Add(t.position);
             if (points.Count == 1) points.Add(chain[0].position + chain[0].up * BreastPlan.FallbackTipLength);

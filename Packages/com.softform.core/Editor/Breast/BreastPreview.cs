@@ -57,6 +57,20 @@ namespace Softform
             set => SessionState.SetBool("Softform.Preview.Keys", value);
         }
 
+        /// <summary>Draw only the selected volume (both modules).</summary>
+        internal static bool SelectedOnly
+        {
+            get => SessionState.GetBool("Softform.Preview.SelectedOnly", false);
+            set => SessionState.SetBool("Softform.Preview.SelectedOnly", value);
+        }
+
+        /// <summary>Draw every volume through the mesh at full strength, instead of the dim occluded style (both modules).</summary>
+        internal static bool XRay
+        {
+            get => SessionState.GetBool("Softform.Preview.XRay", false);
+            set => SessionState.SetBool("Softform.Preview.XRay", value);
+        }
+
         internal static bool IsActive(SoftformRegion b) => active == b;
 
         /// <summary>Size parameter value of the active preview for this component, NaN when it is not previewing.</summary>

@@ -56,7 +56,13 @@ namespace Softform.Core
             if (plan.rightChain != null) s.constraints += BreastPlan.ConstrainedCount(plan.rightChain);
             s.syncedBits = 1; // BP/On
 
-            if (plan.Plumb)
+            if (plan.Angle)
+            {
+                int axes = plan.sideReceivers ? 2 : 1; // front/back, and left/right with the side receivers
+                s.physBones += axes;                         // one plumb PhysBone per axis, read through its Angle parameter
+                s.transforms += 2 * axes;                    // root + tip each
+            }
+            else if (plan.Plumb)
             {
                 s.physBones += 1;                            // plumb sensor
                 s.transforms += 2;                           // plumb root + tip

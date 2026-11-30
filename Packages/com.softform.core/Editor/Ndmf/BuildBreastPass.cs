@@ -64,8 +64,8 @@ namespace Softform.Ndmf
                     var pL = SideRig("L", rootL, plan.leftChain, plan.splay, true, dataL.splayFactor, pivots);
                     var pR = SideRig("R", rootR, plan.rightChain, plan.splay, false, dataR.splayFactor, pivots);
                     // each side's PhysBone collides with the OTHER breast's collider, so they only push each other on contact
-                    AddPb(rootL.gameObject, pL[0], false, dataL, $"BP/P{k}{g}L", pbPrefixes, plan, layout.left, breastColliders?.right, grab);
-                    AddPb(rootR.gameObject, pR[0], false, dataR, $"BP/P{k}{g}R", pbPrefixes, plan, layout.right, breastColliders?.left, grab);
+                    AddPb(rootL.gameObject, pL[0], false, dataL, $"BP/P{k}{g}L", pbPrefixes, plan, layout.left, breastColliders?.right, grab, b, layout.shapeScale);
+                    AddPb(rootR.gameObject, pR[0], false, dataR, $"BP/P{k}{g}R", pbPrefixes, plan, layout.right, breastColliders?.left, grab, b, layout.shapeScale);
                     presetPrefixes.Add(($"BP/P{k}{g}L", $"BP/P{k}{g}R"));
                     proxiesL.Add(pL); proxiesR.Add(pR);
                     roots.Add(rootL); roots.Add(rootR);
@@ -78,7 +78,7 @@ namespace Softform.Ndmf
                     var pL = plan.leftChain != null ? SideRig("L", root, plan.leftChain, plan.splay, true, data.splayFactor, pivots) : null;
                     var pR = plan.rightChain != null ? SideRig("R", root, plan.rightChain, plan.splay, false, data.splayFactor, pivots) : null;
                     bool both = pL != null && pR != null;
-                    AddPb(root.gameObject, both ? root : (pL ?? pR)[0], both, data, $"BP/P{k}{g}", pbPrefixes, plan, layout.left ?? layout.right, null, grab);
+                    AddPb(root.gameObject, both ? root : (pL ?? pR)[0], both, data, $"BP/P{k}{g}", pbPrefixes, plan, layout.left ?? layout.right, null, grab, b, layout.shapeScale);
                     presetPrefixes.Add(($"BP/P{k}{g}", $"BP/P{k}{g}"));
                     proxiesL.Add(pL); proxiesR.Add(pR);
                     roots.Add(root);
@@ -155,11 +155,13 @@ namespace Softform.Ndmf
         /// colliders = own hands plus the other breast's collider, when there is one.
         /// </summary>
         static void AddPb(GameObject owner, Transform root, bool multiChild, PresetData data, string prefix, List<string> prefixes,
-            BreastPlan plan, SideLayout side, VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBoneCollider otherBreast, bool grabOthers)
+            BreastPlan plan, SideLayout side, VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBoneCollider otherBreast, bool grabOthers,
+            SoftformRegion region, float shapeScale)
         {
             var colliders = new List<VRC.Dynamics.VRCPhysBoneColliderBase>(plan.handColliders);
             if (otherBreast) colliders.Add(otherBreast);
-            ProxyChainBuilder.AddPhysBone(owner, root, multiChild, data, prefix, side.radius, colliders, grabOthers);
+            ProxyChainBuilder.AddPhysBone(owner, root, multiChild, data, prefix, BreastLayout.PhysBoneRadius(region, side.left, side, shapeScale),
+                colliders, grabOthers, region.CollisionFor(side.left));
             prefixes.Add(prefix);
         }
 

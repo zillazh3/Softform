@@ -4,6 +4,7 @@
     "integrationType": "Advanced",
     "physBone": {
         "pull": 0.35,
+        "spring": 0.24,
         "momentum": 0.3,
         "stiffness": 0.2,
         "gravity": 0.1,
@@ -13,7 +14,7 @@
     "limits": {
         "maxPitch": 25.0,
         "maxYaw": 18.0,
-        "maxStretch": 1.1,
+        "maxStretch": 0.1,
         "maxSquish": 0.2,
         "stretchMotion": 0.2
     },

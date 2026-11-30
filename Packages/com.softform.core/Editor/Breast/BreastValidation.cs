@@ -86,11 +86,13 @@ namespace Softform
             if (b.touchOthers == TouchMode.Off && b.touchSelf == TouchMode.Off && (b.touchTop || b.touchImpact))
                 Add(IssueLevel.Info, "v.extras");
 
-            if (b.gravityMode == GravityMode.Plumb)
+            if (b.gravityMode == GravityMode.Plumb || b.gravityMode == GravityMode.Angle)
             {
                 if (avatar && avatar.ViewPosition.y <= 0.2f)
                     Add(IssueLevel.Warning, "v.viewPosition");
             }
+            if (b.gravityMode == GravityMode.Angle)
+                Add(IssueLevel.Info, "v.angle");
             else if (b.gravityMode == GravityMode.UprightOnly)
                 Add(IssueLevel.Info, "v.upright");
 

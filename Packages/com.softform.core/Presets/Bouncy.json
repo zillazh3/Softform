@@ -3,22 +3,23 @@
     "name": "Bouncy",
     "integrationType": "Advanced",
     "physBone": {
-        "pull": 0.2,
-        "momentum": 0.75,
-        "stiffness": 0.0,
-        "gravity": 0.08,
-        "gravityFalloff": 1.0,
-        "immobile": 0.45
+        "pull": 0.22,
+        "spring": 0.7488,
+        "momentum": 0.78,
+        "stiffness": 0.04,
+        "gravity": 0.06,
+        "gravityFalloff": 0.95,
+        "immobile": 0.5
     },
     "limits": {
-        "maxPitch": 40.0,
+        "maxPitch": 36.0,
         "maxYaw": 24.0,
-        "maxStretch": 1.15,
-        "maxSquish": 0.3,
-        "stretchMotion": 0.35
+        "maxStretch": 0.08,
+        "maxSquish": 0.12,
+        "stretchMotion": 0.3
     },
     "softform": {
         "splayFactor": 1.1
     },
-    "notes": "Clearly bouncy: big swings and several oscillations after a step or jump."
+    "notes": "Balanced elasticity: fluid movement and a natural recovery after a step or jump."
 }

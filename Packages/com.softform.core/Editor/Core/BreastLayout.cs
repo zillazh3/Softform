@@ -18,9 +18,27 @@ namespace Softform.Core
         public float radius;      // PhysBone radius, limited so the two sides stay apart
         public float height;      // capsule total height (end caps included, never below 2 x radius)
         public float touchRadius; // touch receiver radius, limited the same way
+        public bool sphere;       // the collider is a sphere (Collider shape), not a capsule
+        public Vector3 hitOffsetWorld; // the slap (Hit) volume's offset from its default place, world
+        public float hitScale = 1f;    // the slap (Hit) volume's size multiplier (base x size blendshapes)
+        public float hitBaseRadius;    // the slap (Hit) volume's own radius in meters; 0 = automatic (the touch receiver radius)
+        public float pbScale = 1f;     // size blendshapes' multiplier on a Manual PhysBone radius
+        public Vector3 touchOffsetWorld; // the touch contact's offset from its default place, world
+        public float touchScale = 1f;    // the touch contact's size multiplier (size blendshapes)
+        public float touchBaseRadius;    // the touch contact's own radius in meters; 0 = automatic (touchRadius)
 
         public Vector3 CenterWorld => bone.position + bone.rotation * center;
         public Vector3 AxisWorld => bone.rotation * axis;
+
+        /// <summary>Where the slap (Hit) receiver sits: on the side the hand comes from, half a radius from the centre, plus the Hit offset.</summary>
+        public Vector3 HitCenter(Vector3 approach) => CenterWorld + approach * (0.5f * fitRadius) + hitOffsetWorld;
+        /// <summary>An explicit Hit radius ignores Contact size and the neighbour limit; automatic is the touch receiver's radius.</summary>
+        public float HitRadius => (hitBaseRadius > 0f ? hitBaseRadius : touchRadius) * hitScale;
+
+        /// <summary>Where the touch receiver sits: on the side the hand comes from, half a radius from the centre, plus the Touch offset.</summary>
+        public Vector3 TouchCenter(Vector3 approach) => CenterWorld + approach * (0.5f * fitRadius) + touchOffsetWorld;
+        /// <summary>An explicit Touch radius ignores Contact size and the neighbour limit; automatic is <see cref="touchRadius"/>.</summary>
+        public float TouchVolumeRadius => (touchBaseRadius > 0f ? touchBaseRadius : touchRadius) * touchScale;
 
         /// <summary>Meters to the bone's local units, so sizes stay right on a scaled armature.</summary>
         public float ToLocal(float meters)
@@ -55,6 +73,8 @@ namespace Softform.Core
         /// module grows its PhysBone radius by the same factor, so the PhysBone follows the size blendshapes too.
         /// </summary>
         public float shapeScale = 1f;
+        /// <summary>Weight (0..100) of each size blendshape at the size this layout was computed for.</summary>
+        public IDictionary<string, float> shapeWeights = new Dictionary<string, float>();
         /// <summary>
         /// Parameter values the mesh was measured at: the avatar's size keys plus any extra points where the fit is not linear
         /// between two keys (one value, 0, when the size is static). The animator tree uses these as its thresholds.
@@ -107,6 +127,7 @@ namespace Softform.Core
             layout.parameterValue = float.IsNaN(parameterValue) ? (samples.source.Found ? samples.source.defaultValue : 0f) : parameterValue;
 
             var shapeWeights = ShapeWeights(b, samples.source, layout.parameterValue);
+            layout.shapeWeights = shapeWeights;
             foreach (var a in b.shapeAdjustments)
                 if (a != null && !string.IsNullOrEmpty(a.shape) && shapeWeights.TryGetValue(a.shape, out float w))
                     layout.shapeScale *= Mathf.Lerp(1f, a.sizeScale, Mathf.Clamp01(w / 100f));
@@ -138,8 +159,23 @@ namespace Softform.Core
                 side.touchRadius = Mathf.Max(minRadius, LimitRadius(side.fitRadius * contactScale, distance));
                 side.radius = Mathf.Max(minRadius, LimitRadius(side.fitRadius, distance));
                 side.height = Mathf.Max(side.height, 2f * side.colliderRadius);
+                side.sphere = b.colliderShape == ColliderShape.Sphere;
+                if (side.sphere) side.height = 2f * side.colliderRadius;
             }
             return layout;
+        }
+
+        /// <summary>
+        /// The PhysBone collision radius of a side, in world meters: the collider-derived radius (Follow collider), or the one set on the
+        /// component grown by <paramref name="shapeScale"/> (Manual) and, with Limit radius to neighbour, never more than 0.45 x the distance
+        /// between the two base bones, so grabbing one side cannot move the other.
+        /// </summary>
+        public static float PhysBoneRadius(SoftformRegion r, bool left, SideLayout side, float shapeScale = 1f)
+        {
+            if (r.physBoneRadiusMode == PhysBoneRadiusMode.FollowCollider && side != null) return side.radius;
+            float radius = r.CollisionFor(left).radius * (side != null ? side.pbScale : shapeScale); // pbScale carries this side's blendshape adjustments
+            if (!r.limitRadiusToNeighbour || !r.leftBase || !r.rightBase) return radius;
+            return Mathf.Max(0.02f, Mathf.Min(radius, MaxFractionOfDistance * Vector3.Distance(r.leftBase.position, r.rightBase.position)));
         }
 
         /// <summary>The measured capsule, or a sphere along the bone chain when there is no usable measurement.</summary>
@@ -188,19 +224,51 @@ namespace Softform.Core
         /// </summary>
         static void Adjust(SideLayout side, SoftformRegion b, Transform avatar, float minRadius, IDictionary<string, float> shapeWeights)
         {
-            var offset = b.colliderOffset;
-            float scale = Mathf.Clamp(b.colliderSizeScale, 0.25f, 4f);
+            var c = b.CollisionFor(side.left);
+            var offset = c.colliderOffset;
+            var rotation = c.colliderRotation;
+            var hit = c.hitOffset;
+            var touch = c.touchOffset;
+            float scale = Mathf.Clamp(c.colliderSizeScale, 0.25f, 4f);
+            float hitScale = Mathf.Clamp(c.hitSizeScale, 0.25f, 4f);
+            float touchScale = 1f;
+            float physBone = 1f;
             foreach (var a in b.shapeAdjustments)
             {
                 if (a == null || string.IsNullOrEmpty(a.shape) || !shapeWeights.TryGetValue(a.shape, out float weight)) continue;
                 float f = Mathf.Clamp01(weight / 100f);
-                offset += a.offset * f;
-                scale *= Mathf.Lerp(1f, a.sizeScale, f);
+                var v = a.ValuesFor(side.left, b.mirrorCollision); // this side's adjustment (the right side's own when Mirror collision is off)
+                offset += v.offset * f;
+                rotation += v.rotation * f;
+                hit += v.hitOffset * f;
+                touch += v.touchOffset * f;
+                scale *= Mathf.Lerp(1f, v.sizeScale, f);
+                hitScale *= Mathf.Lerp(1f, v.hitSizeScale, f);
+                touchScale *= Mathf.Lerp(1f, v.touchSizeScale, f);
+                physBone *= Mathf.Lerp(1f, v.sizeScale, f) * Mathf.Lerp(1f, v.radiusScale, f);
             }
             scale = Mathf.Clamp(scale, 0.1f, 8f);
 
             if (!side.left) offset.x = -offset.x; // X is outward: the character's left is +X when it faces +Z
             side.center += Quaternion.Inverse(side.bone.rotation) * (avatar.rotation * offset);
+
+            // Rotation is in the avatar's frame too; mirroring across the body flips the angles about Y and Z.
+            if (rotation != Vector3.zero)
+            {
+                var e = rotation;
+                if (!side.left) e = new Vector3(e.x, -e.y, -e.z);
+                var turn = avatar.rotation * Quaternion.Euler(e) * Quaternion.Inverse(avatar.rotation);
+                side.axis = Quaternion.Inverse(side.bone.rotation) * (turn * side.AxisWorld);
+            }
+            if (!side.left) hit.x = -hit.x;
+            side.hitOffsetWorld = avatar.rotation * hit;
+            side.hitScale = Mathf.Clamp(hitScale, 0.1f, 8f);
+            side.hitBaseRadius = c.hitRadius;
+            if (!side.left) touch.x = -touch.x;
+            side.touchOffsetWorld = avatar.rotation * touch;
+            side.touchScale = Mathf.Clamp(touchScale, 0.1f, 8f);
+            side.touchBaseRadius = c.touchRadius;
+            side.pbScale = Mathf.Clamp(physBone, 0.1f, 8f);
 
             side.fitRadius = Mathf.Max(minRadius, side.fitRadius * scale);
             side.height *= scale;
@@ -212,8 +280,9 @@ namespace Softform.Core
             var dir = chain.Count > 1 ? chain[1].position - bone.position : bone.up;
             dir = dir.sqrMagnitude > 1e-10f ? dir.normalized : bone.up;
             var side = new SideLayout { bone = bone, left = left, fitted = true, center = Vector3.zero, axis = Quaternion.Inverse(bone.rotation) * dir };
-            side.fitRadius = Mathf.Max(minRadius, b.manualRadius);
-            side.height = 2f * side.fitRadius * (1f + Mathf.Max(0f, b.manualStretch)); // length follows the radius: enlarges, not stretches
+            var c = b.CollisionFor(left);
+            side.fitRadius = Mathf.Max(minRadius, c.manualRadius);
+            side.height = 2f * side.fitRadius * (1f + Mathf.Max(0f, c.manualStretch)); // length follows the radius: enlarges, not stretches
             return side;
         }
 

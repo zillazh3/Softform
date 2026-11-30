@@ -49,13 +49,8 @@ namespace Softform
         /// </summary>
         static void DrawSize(SoftformGlutes g)
         {
-            // what the scene gizmos draw (shared with the breast preview)
-            EditorGUI.BeginChangeCheck();
-            BreastPreview.ShowColliders = EditorGUILayout.ToggleLeft(Loc.T("pv.gluteColliders"), BreastPreview.ShowColliders);
-            BreastPreview.ShowTouch = EditorGUILayout.ToggleLeft(Loc.T("pv.touch"), BreastPreview.ShowTouch);
-            BreastPreview.ShowPhysBone = EditorGUILayout.ToggleLeft(Loc.T("pv.physbone"), BreastPreview.ShowPhysBone);
-            BreastPreview.ShowKeys = EditorGUILayout.ToggleLeft(Loc.T("pv.keys"), BreastPreview.ShowKeys);
-            if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
+            // what the scene view draws (the same toggles as the breast preview)
+            CollisionInspector.PreviewToggles();
 
             DrawColliderStatus(g);
 

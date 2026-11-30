@@ -39,6 +39,14 @@ namespace Softform.Core
         public readonly List<(EditorCurveBinding binding, float value, float rest)> curves = new List<(EditorCurveBinding, float, float)>();
     }
 
+    /// <summary>A PhysBone <c>_Angle</c> parameter (0..1) turned into the two raw posture weights a pair of opposite contacts would give.</summary>
+    internal sealed class AngleMap
+    {
+        public string source;    // the PhysBone's angle parameter
+        public string positive;  // raw weight of the posture at angle 1
+        public string negative;  // raw weight of the posture at angle 0
+    }
+
     /// <summary>Everything the animator needs for the gravity module.</summary>
     internal sealed class GravityAnimatorInputs
     {
@@ -50,6 +58,8 @@ namespace Softform.Core
         public readonly List<string> floats = new List<string>();
         /// <summary>Declare the built-in Upright parameter (read-only, written by VRChat).</summary>
         public bool declareUpright;
+        /// <summary>Posture weights taken from a PhysBone angle parameter instead of contacts (the Angle gravity mode).</summary>
+        public readonly List<AngleMap> angleMaps = new List<AngleMap>();
         /// <summary>Gravity strength that follows the breast size parameter; null = constant.</summary>
         public SizeGravityInputs sizeGravity;
     }

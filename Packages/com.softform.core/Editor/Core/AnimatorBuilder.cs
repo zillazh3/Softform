@@ -275,6 +275,23 @@ namespace Softform.Core
             var children = new List<ChildMotion> { Child(EffectGroup.ZeroClip(g.smoothing)) };
             foreach (var s in g.smoothing) children.Add(Child(EffectGroup.Smooth(s)));
 
+            // Angle mode: each PhysBone angle parameter becomes the two raw posture weights that a pair of opposite contacts would write,
+            // so the smoothing and the effects below do not care where the weights come from.
+            foreach (var map in g.angleMaps)
+            {
+                float dead = PostureLayout.AngleDeadZone;
+                var thresholds = new[] { 0f, 0.5f - dead, 0.5f + dead, 1f };
+                var motions = new List<Motion>();
+                foreach (float t in thresholds)
+                {
+                    var (positive, negative) = PostureLayout.AngleWeights(t);
+                    var clip = EffectGroup.AapClip($"SF_BP Angle {map.source} {t:0.##}", map.positive, positive);
+                    EffectGroup.SetAap(clip, map.negative, negative);
+                    motions.Add(clip);
+                }
+                children.Add(Child(Tree1D(map.source, motions, thresholds)));
+            }
+
             // Gravity strength by breast size: an animator float (0..1) set from the avatar's size parameter, used as one more gate.
             var size = g.sizeGravity;
             if (size != null)

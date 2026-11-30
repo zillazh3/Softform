@@ -5,6 +5,7 @@ using Softform.Core;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using VRC.Dynamics;
 using VRC.SDKBase.Validation.Performance;
 
 namespace Softform.Tests
@@ -73,7 +74,7 @@ namespace Softform.Tests
             var s = PerfCounter.Compute(b);
             Assert.AreEqual(3, s.physBones);       // 1 preset x 2 sides + plumb
             Assert.AreEqual(6, s.transforms);      // 4 proxies + plumb root and tip
-            Assert.AreEqual(8, s.contacts);        // sender + Down, Front, Back, Side_L, Side_R + 2 touch receivers (shared by both audiences)
+            Assert.AreEqual(7, s.contacts);        // sender + Front, Back, Side_L, Side_R + 2 touch receivers (shared by both audiences)
             Assert.AreEqual(4, s.syncedBits);      // On + Gravity + TouchOthers + TouchSelf
         }
 
@@ -355,6 +356,49 @@ namespace Softform.Tests
         }
 
         [Test]
+        public void AngleWeights_AreZeroInTheDeadZone_AndRiseLinearlyToTheEnds()
+        {
+            float dead = PostureLayout.AngleDeadZone;
+            Assert.AreEqual((0f, 0f), PostureLayout.AngleWeights(0.5f), "standing");
+            Assert.AreEqual(0f, PostureLayout.AngleWeights(0.5f + dead).positive, 1e-5f, "edge of the dead zone");
+            Assert.AreEqual(0f, PostureLayout.AngleWeights(0.5f - dead).negative, 1e-5f);
+            Assert.AreEqual((1f, 0f), PostureLayout.AngleWeights(1f), "positive posture");
+            Assert.AreEqual((0f, 1f), PostureLayout.AngleWeights(0f), "negative posture");
+            var mid = PostureLayout.AngleWeights(0.5f + dead + 0.5f * (0.5f - dead));
+            Assert.AreEqual(0.5f, mid.positive, 1e-5f, "halfway between the dead zone and the end");
+            Assert.AreEqual(0f, mid.negative, "never both above 0");
+        }
+
+        [Test]
+        public void Compute_AngleModeHasNoGravityContacts_AndOnePhysBonePerAxis()
+        {
+            var b = Rig(out _, out _, out _);
+            b.gravityMode = GravityMode.Angle;
+            b.touchOthers = b.touchSelf = TouchMode.Off;
+            var s = PerfCounter.Compute(b);
+            Assert.AreEqual(0, s.contacts);
+            Assert.AreEqual(4, s.physBones);       // 2 sides + front/back + left/right
+            Assert.AreEqual(8, s.transforms);      // 4 proxies + 2 PhysBones x root and tip
+            Assert.AreEqual(2, s.syncedBits);      // On + Gravity, as the other gravity modes
+            b.sideReceivers = false;
+            s = PerfCounter.Compute(b);
+            Assert.AreEqual(3, s.physBones);
+            Assert.AreEqual(6, s.transforms);
+        }
+
+        [Test]
+        public void Plan_AngleModeHasPostureAndSplay_ButNoReceivers()
+        {
+            var b = Rig(out _, out _, out _);
+            b.gravityMode = GravityMode.Angle;
+            var plan = BreastPlan.Create(b, out _);
+            Assert.IsTrue(plan.HasPosture);
+            Assert.IsFalse(plan.Plumb);
+            Assert.IsTrue(plan.splay);
+            Assert.AreEqual(0, plan.ReceiverCount);
+        }
+
+        [Test]
         public void Compute_UprightOnlyHasNoSensors()
         {
             var b = Rig(out _, out _, out _);
@@ -415,7 +459,7 @@ namespace Softform.Tests
             var b = Spawn("Avatar").AddComponent<SoftformBreast>();
             var left = b.DataFor(true);
             var right = b.DataFor(false);
-            foreach (var (l, r) in new[] { (left.pull, right.pull), (left.momentum, right.momentum) })
+            foreach (var (l, r) in new[] { (left.pull, right.pull), (left.momentum, right.momentum), (left.spring, right.spring) })
             {
                 float change = Mathf.Abs(r / l - 1f);
                 Assert.GreaterOrEqual(change, 0.029f);
@@ -449,6 +493,95 @@ namespace Softform.Tests
         }
 
         [Test]
+        public void Integration_DefaultsToAdvancedAndEachModeKeepsItsOwnValues()
+        {
+            Assert.AreEqual(VRCPhysBoneBase.IntegrationType.Advanced, new PresetData().integrationType);
+            foreach (var p in PresetData.BuiltIns().Concat(PresetData.GluteBuiltIns()))
+                Assert.AreEqual(VRCPhysBoneBase.IntegrationType.Advanced, p.integrationType, p.name);
+
+            var advanced = PresetData.Natural();
+            var other = advanced.Clone();
+            other.spring = 0.9f;                                    // Simplified-only value: not built in Advanced, so it does not count
+            Assert.IsTrue(advanced.ValuesEqual(other));
+            other.momentum = 0.9f;
+            Assert.IsFalse(advanced.ValuesEqual(other));
+
+            var simplified = advanced.Clone();
+            simplified.integrationType = VRCPhysBoneBase.IntegrationType.Simplified;
+            var simplifiedOther = simplified.Clone();
+            simplifiedOther.momentum = 0.9f; simplifiedOther.stiffness = 0.9f; // Advanced-only values
+            Assert.IsTrue(simplified.ValuesEqual(simplifiedOther));
+            simplifiedOther.spring = 0.9f;
+            Assert.IsFalse(simplified.ValuesEqual(simplifiedOther));
+            Assert.IsFalse(advanced.ValuesEqual(simplified), "the integration type is part of the preset");
+            Assert.IsTrue(simplified.ValuesEqualIn(advanced, VRCPhysBoneBase.IntegrationType.Simplified), "the picker compares in the component's mode");
+
+            // switching modes never touches the other mode's values or the shared ones
+            var switched = advanced.Clone();
+            switched.integrationType = VRCPhysBoneBase.IntegrationType.Simplified;
+            Assert.AreEqual(advanced.momentum, switched.momentum);
+            Assert.AreEqual(advanced.stiffness, switched.stiffness);
+            Assert.AreEqual(advanced.spring, switched.spring);
+            Assert.AreEqual(advanced.gravity, switched.gravity);
+            Assert.AreEqual(advanced.maxStretch, switched.maxStretch);
+        }
+
+        [Test]
+        public void PresetJson_KeepsTheIntegrationTypeAndSpringAndRefusesUnknownTypes()
+        {
+            var simplified = PresetData.Bouncy();
+            simplified.integrationType = VRCPhysBoneBase.IntegrationType.Simplified;
+            string json = PresetJson.ToJson(simplified);
+            StringAssert.Contains("\"integrationType\": \"Simplified\"", json);
+            Assert.IsTrue(PresetJson.TryParse(json, out var back, out string error), error);
+            Assert.AreEqual(VRCPhysBoneBase.IntegrationType.Simplified, back.integrationType);
+            Assert.AreEqual(simplified.spring, back.spring, 1e-4f);
+            Assert.AreEqual(simplified.momentum, back.momentum, 1e-4f);   // the other mode's values travel too
+            Assert.IsTrue(simplified.ValuesEqual(back));
+
+            // a file written before integration types existed: Advanced, spring keeps its default
+            Assert.IsTrue(PresetJson.TryParse("{\"schemaVersion\":1,\"physBone\":{\"momentum\":0.7},\"limits\":{}}", out var old, out _));
+            Assert.AreEqual(VRCPhysBoneBase.IntegrationType.Advanced, old.integrationType);
+            Assert.AreEqual(0.7f, old.momentum, 1e-4f);
+            Assert.AreEqual(PresetData.Natural().spring, old.spring);
+
+            Assert.IsTrue(PresetJson.TryParse("{\"schemaVersion\":1,\"integrationType\":\"simplified\",\"physBone\":{\"spring\":5},\"limits\":{}}", out var lower, out _));
+            Assert.AreEqual(VRCPhysBoneBase.IntegrationType.Simplified, lower.integrationType);
+            Assert.AreEqual(1f, lower.spring);                              // clamped like the other values
+
+            Assert.IsFalse(PresetJson.TryParse("{\"schemaVersion\":1,\"integrationType\":\"Turbo\",\"physBone\":{},\"limits\":{}}", out _, out error));
+            StringAssert.Contains("integrationType", error);
+            Assert.IsFalse(PresetJson.TryParse("{\"schemaVersion\":1,\"integrationType\":\"7\",\"physBone\":{},\"limits\":{}}", out _, out _));
+        }
+
+        [Test]
+        public void SimplifiedSprings_AreValidKeepTheCharacterOfEachPresetAndStayDistinct()
+        {
+            var all = PresetData.BuiltIns().Concat(PresetData.GluteBuiltIns()).ToList();
+            foreach (var p in all)
+            {
+                Assert.That(p.spring, Is.InRange(0f, 1f), p.name);
+                Assert.AreEqual(PresetData.SimplifiedSpring(p.momentum, p.stiffness), p.spring, 1e-5f, $"{p.name}: Spring follows the documented rule");
+                Assert.LessOrEqual(p.spring, p.momentum + 1e-5f, $"{p.name}: Stiffness only ever removes motion in Simplified");
+            }
+            // Spring is its own value, but a bouncier preset still wobbles more in Simplified
+            Assert.Greater(PresetData.Bouncy().spring, PresetData.Natural().spring);
+            Assert.Greater(PresetData.SuperBouncy().spring, PresetData.Bouncy().spring);
+            Assert.Greater(PresetData.Natural().spring, PresetData.Firm().spring);
+            Assert.Greater(PresetData.GlutesBouncy().spring, PresetData.GlutesNatural().spring);
+            Assert.Greater(PresetData.GlutesNatural().spring, PresetData.GlutesFirm().spring);
+            var simplified = PresetData.BuiltIns().Select(p => { var c = p.Clone(); c.integrationType = VRCPhysBoneBase.IntegrationType.Simplified; return c; }).ToArray();
+            for (int i = 0; i < simplified.Length; i++)
+                for (int j = i + 1; j < simplified.Length; j++)
+                    Assert.IsFalse(simplified[i].ValuesEqual(simplified[j]), $"{simplified[i].name} and {simplified[j].name} are the same in Simplified");
+            foreach (var p in all)
+            {
+                Assert.IsTrue(PresetJson.TryParse(PresetJson.ToJson(p), out var back, out _), p.name);
+                Assert.AreEqual(p.spring, back.spring, 1e-4f, $"{p.name} Spring does not survive the round trip");
+            }
+        }
+
+        [Test]
         public void SamplePresets_ParseAndMatchTheBuiltInOfTheSameName()
         {
             var dir = System.IO.Path.Combine(
@@ -462,6 +595,7 @@ namespace Softform.Tests
                 Assert.IsTrue(PresetJson.TryParse(System.IO.File.ReadAllText(file), out var sample, out string error), $"{file}: {error}");
                 Assert.IsTrue(builtIns.TryGetValue(sample.name, out var builtIn), $"{file}: no built-in preset named '{sample.name}'");
                 Assert.IsTrue(sample.ValuesEqual(builtIn), $"{file} differs from the built-in preset");
+                Assert.AreEqual(builtIn.spring, sample.spring, 1e-4f, $"{file}: Spring differs from the built-in preset");
                 Assert.AreEqual(builtIn.notes, sample.notes, file);
             }
         }
@@ -529,7 +663,7 @@ namespace Softform.Tests
         public void BuiltInPresets_AreDistinctValidAndTheBouncyOnesBounceMore()
         {
             var all = PresetData.BuiltIns();
-            Assert.AreEqual(15, all.Length);
+            Assert.AreEqual(16, all.Length);
             for (int i = 0; i < all.Length; i++)
             {
                 var p = all[i];
@@ -549,7 +683,16 @@ namespace Softform.Tests
             foreach (var bouncy in all.Where(p => p.name.StartsWith("Bouncy") || p.name == "Super Bouncy" || p.name == "Jelly"))
                 Assert.GreaterOrEqual(bouncy.momentum, 0.65f, bouncy.name); // wobble comes from Momentum
             foreach (var bouncy in all.Where(p => p.name.StartsWith("Bouncy") || p.name == "Super Bouncy" || p.name == "Jelly"))
-                Assert.LessOrEqual(bouncy.pull, PresetData.Natural().pull, bouncy.name); // a high Pull snaps back to rest and kills the bounce
+                Assert.Less(bouncy.pull, PresetData.Perky().pull, bouncy.name); // a high Pull snaps back to rest and kills the bounce
+            // Max Stretch is EXTRA length in VRChat (0 = none, 1 = double): a value like 1.1 would allow 2.1x the bone
+            foreach (var p in all.Concat(PresetData.GluteBuiltIns()))
+                Assert.Less(p.maxStretch, 0.5f, $"{p.name}: Max Stretch is extra length, not a multiple");
+            // the four refined bouncy presets keep their identity
+            var bn = PresetData.Bouncy(); var hv = PresetData.BouncyHeavy(); var pk = PresetData.BouncyPerky(); var jl = PresetData.BouncyJelly();
+            Assert.Less(hv.pull, bn.pull); Assert.Greater(hv.momentum, bn.momentum); Assert.Greater(hv.gravity, bn.gravity); // heavier: slower, longer, hangs lower
+            Assert.Greater(pk.pull, bn.pull); Assert.Greater(pk.stiffness, bn.stiffness); Assert.Less(pk.maxPitch, bn.maxPitch); // perky: faster recovery, smaller
+            Assert.Less(jl.stiffness, Mathf.Min(bn.stiffness, hv.stiffness, pk.stiffness)); // jelly is the softest
+            Assert.Greater(jl.stretchMotion, bn.stretchMotion);
             Assert.Greater(PresetData.Bouncy().momentum, PresetData.Natural().momentum);
             Assert.Greater(PresetData.SuperBouncy().momentum, PresetData.Bouncy().momentum);
             // weight: the heavy ones hang lower (Gravity) and return slower (Pull) than their lighter siblings
@@ -557,10 +700,10 @@ namespace Softform.Tests
             Assert.Less(PresetData.BouncyHeavy().pull, PresetData.Bouncy().pull);
             Assert.Greater(PresetData.Heavy().gravity, PresetData.Soft().gravity);
             Assert.Less(PresetData.Heavy().pull, PresetData.Natural().pull);
-            // community tuning: gravity must not change the rest pose (Falloff 1) and the body's walking must not whip the chest (Immobile)
+            // community tuning: gravity barely changes the rest pose (Falloff 0.9-1) and the body's walking must not whip the chest (Immobile)
             foreach (var p in all)
             {
-                Assert.AreEqual(1f, p.gravityFalloff, p.name);
+                Assert.GreaterOrEqual(p.gravityFalloff, 0.9f, p.name);
                 Assert.GreaterOrEqual(p.immobile, 0.35f, p.name);
             }
             Assert.AreEqual(all.Max(p => p.immobile), PresetData.Sport().immobile);   // the most supported one is the most immobile

@@ -1,6 +1,7 @@
 using System.Linq;
 using nadena.dev.ndmf;
 using NUnit.Framework;
+using Softform.Core;
 using UnityEditor.Animations;
 using UnityEngine;
 using VRC.SDK3.Avatars.Components;
@@ -120,7 +121,41 @@ namespace Softform.Tests
                 Assert.IsFalse(string.IsNullOrEmpty(p.notes), $"{p.name} has no description");
                 Assert.That(p.pull, Is.InRange(0f, 1f));
                 Assert.That(p.momentum, Is.InRange(0f, 1f));
+                Assert.That(p.spring, Is.InRange(0f, 1f));
                 Assert.That(p.immobile, Is.InRange(0f, 1f));
+            }
+        }
+
+        [Test]
+        public void Integration_AdvancedByDefault_SimplifiedWritesSpringNotMomentum()
+        {
+            var glutes = GluteAvatar(weighted: true, out _);
+            glutes.asymmetry = 0f;
+            glutes.preset.spring = 0.77f;                       // Simplified-only value, not built while Advanced
+            AvatarProcessor.ProcessAvatar(_avatar);
+            var advanced = _avatar.GetComponentsInChildren<VRCPhysBone>(true);
+            Assert.AreEqual(2, advanced.Length);
+            foreach (var pb in advanced)
+            {
+                Assert.AreEqual(VRC.Dynamics.VRCPhysBoneBase.IntegrationType.Advanced, pb.integrationType);
+                Assert.AreEqual(glutes.preset.momentum, pb.spring, 1e-5f, "Advanced builds Momentum");
+                Assert.AreEqual(glutes.preset.stiffness, pb.stiffness, 1e-5f);
+            }
+            Object.DestroyImmediate(_avatar);
+
+            glutes = GluteAvatar(weighted: true, out _);
+            glutes.asymmetry = 0f;
+            glutes.preset.integrationType = VRC.Dynamics.VRCPhysBoneBase.IntegrationType.Simplified;
+            glutes.preset.spring = 0.77f;
+            glutes.preset.momentum = 0.11f;                     // the other mode's value must not leak into the build
+            AvatarProcessor.ProcessAvatar(_avatar);
+            foreach (var pb in _avatar.GetComponentsInChildren<VRCPhysBone>(true))
+            {
+                Assert.AreEqual(VRC.Dynamics.VRCPhysBoneBase.IntegrationType.Simplified, pb.integrationType);
+                Assert.AreEqual(0.77f, pb.spring, 1e-5f, "Simplified builds Spring");
+                Assert.AreEqual(glutes.preset.pull, pb.pull, 1e-5f);
+                Assert.AreEqual(glutes.preset.gravity, pb.gravity, 1e-5f);       // shared values are built in both modes
+                Assert.AreEqual(glutes.preset.maxStretch, pb.maxStretch, 1e-5f);
             }
         }
 
@@ -430,6 +465,35 @@ namespace Softform.Tests
             Assert.AreEqual(0.05f, RadiusAt(0f), 1e-4f, "no blendshape: the component's radius");
             Assert.AreEqual(0.075f, RadiusAt(50f), 1e-4f, "half way to a size scale of 2");
             Assert.AreEqual(0.10f, RadiusAt(100f), 1e-4f);
+        }
+
+        [Test]
+        public void PhysBoneRadius_IsWorldMeters_OnAScaledRig()
+        {
+            var glutes = GluteAvatar(weighted: true, out var hips);
+            glutes.limitRadiusToNeighbour = false;
+            glutes.radius = 0.05f;
+            hips.localScale = Vector3.one * 0.5f; // the proxies inherit it, and the SDK multiplies the radius by it
+            AvatarProcessor.ProcessAvatar(_avatar);
+
+            foreach (var pb in _avatar.GetComponentsInChildren<VRCPhysBone>(true))
+                Assert.AreEqual(0.05f, pb.radius * pb.rootTransform.lossyScale.x, 1e-4f, "effective radius in meters");
+        }
+
+        [Test]
+        public void BreastPhysBoneRadius_IsWorldMeters_OnAScaledRig()
+        {
+            GluteAvatar(weighted: true, out _);
+            AddBreasts(_avatar);
+            var chest = _avatar.transform.Find("Chest");
+            chest.localScale = Vector3.one * 0.5f;
+            var layout = BreastLayout.Compute(_avatar.GetComponentInChildren<SoftformBreast>(), BreastPlan.Create(_avatar.GetComponentInChildren<SoftformBreast>(), out _));
+            AvatarProcessor.ProcessAvatar(_avatar);
+
+            var pbs = _avatar.GetComponentsInChildren<VRCPhysBone>(true).Where(p => p.parameter.StartsWith("BP/")).ToList();
+            Assert.IsNotEmpty(pbs);
+            foreach (var pb in pbs)
+                Assert.AreEqual(layout.left.radius, pb.radius * pb.rootTransform.lossyScale.x, 1e-3f, "effective radius in meters");
         }
 
         [Test]
@@ -760,7 +824,7 @@ namespace Softform.Tests
 
             glutes = GluteAvatar(weighted: true, out hips);
             AssignThighs(glutes, hips);
-            glutes.mirrorLR = false;
+            glutes.mirrorCollision = false;
             glutes.thighRadius = 0.03f;
             glutes.thighRadiusRight = 0.04f;
             AvatarProcessor.ProcessAvatar(_avatar);
@@ -818,10 +882,10 @@ namespace Softform.Tests
         {
             var glutes = GluteAvatar(weighted: true, out _);
             glutes.thighColliders = true;
-            glutes.mirrorLR = true;
+            glutes.mirrorCollision = true;
             Assert.IsTrue(InspectorLayout.IsVisible(glutes, "thighLength"));
             Assert.IsFalse(InspectorLayout.IsVisible(glutes, "thighRadiusRight"));
-            glutes.mirrorLR = false;
+            glutes.mirrorCollision = false;
             Assert.IsTrue(InspectorLayout.IsVisible(glutes, "thighRadiusRight"));
             glutes.colliderMode = ColliderMode.AutoDetect; // the thigh radius is measured then
             Assert.IsFalse(InspectorLayout.IsVisible(glutes, "thighRadiusRight"));

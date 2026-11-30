@@ -57,11 +57,13 @@ namespace Softform.Core
             g.constants[KFast] = SmoothingFactor(b.postureSmoothSeconds);
             g.constants[KSlow] = SmoothingFactor(b.splayAttackSeconds);
 
-            if (plan.Plumb)
+            if (plan.HasPosture)
             {
                 string chestPath = AnimationUtility.CalculateTransformPath(chest, root);
-                string key = "plumb:" + chestPath;
-                state.Sensors.GetOrCreate(key, () => BuildSensors(ctx, plan, chest, height, up, forward, left, chestPath, g, b.contactScale));
+                string key = (plan.Angle ? "angle:" : "plumb:") + chestPath;
+                state.Sensors.GetOrCreate(key, () => plan.Angle
+                    ? BuildAngleSensors(plan, chest, height, up, forward, left, g, b.contactScale)
+                    : BuildSensors(ctx, plan, chest, height, up, forward, left, chestPath, g, b.contactScale));
                 // A second module on the same avatar reuses the sensors; its params are declared by the first.
                 Smooth(g, Posture.Front, KFast);
                 Smooth(g, Posture.Back, KFast);
@@ -119,7 +121,6 @@ namespace Softform.Core
             sender.collisionTags = new List<string> { tag };
             sender.localOnly = false; // every client computes the same posture
 
-            AddReceiver(chest, center, "Down", Posture.Down, tag, length, up, forward, left, g);
             AddReceiver(chest, center, "Front", Posture.Front, tag, length, up, forward, left, g);
             AddReceiver(chest, center, "Back", Posture.Back, tag, length, up, forward, left, g);
             if (plan.sideReceivers)
@@ -128,6 +129,53 @@ namespace Softform.Core
                 AddReceiver(chest, center, "Side_R", Posture.SideR, tag, length, up, forward, left, g);
             }
             return new Sensors { tag = tag, chest = chest };
+        }
+
+        /// <summary>
+        /// The Angle mode's sensors: no contacts. One plumb PhysBone per axis whose rest direction points opposite to the positive posture,
+        /// so its <c>_Angle</c> parameter (the end bone's angle from rest over 180 degrees) is 0 at the negative posture, 0.5 standing and 1
+        /// at the positive one. The animator turns each into the same raw weights the receivers would write (see <see cref="AngleMap"/>).
+        /// </summary>
+        static Sensors BuildAngleSensors(BreastPlan plan, Transform chest, float height, Vector3 up, Vector3 forward, Vector3 left,
+            GravityAnimatorInputs g, float contactScale)
+        {
+            var (center, length) = SensorGeometry(plan, chest, height, up, contactScale);
+            // front/back: rest toward the back, so lying on the back reads 0 and face down reads 1
+            AddAnglePhysBone(chest, center, "FB", -forward, length, Posture.Front, Posture.Back, g);
+            // sides: rest toward the right, so lying on the right side reads 0 and on the left side reads 1
+            if (plan.sideReceivers) AddAnglePhysBone(chest, center, "LR", -left, length, Posture.SideL, Posture.SideR, g);
+            return new Sensors { tag = null, chest = chest };
+        }
+
+        static void AddAnglePhysBone(Transform chest, Vector3 center, string axis, Vector3 restDirection, float length, Posture positive, Posture negative,
+            GravityAnimatorInputs g)
+        {
+            var root = ProxyChainBuilder.NewChild("SF_BP_Angle" + axis, chest);
+            root.SetPositionAndRotation(center, chest.rotation);
+            var tip = ProxyChainBuilder.NewChild("SF_BP_Angle" + axis + "Tip", root);
+            tip.SetPositionAndRotation(center + restDirection * length, chest.rotation);
+
+            var pb = root.gameObject.AddComponent<VRCPhysBone>();
+            pb.version = VRCPhysBoneBase.Version.Version_1_1;
+            pb.integrationType = VRCPhysBoneBase.IntegrationType.Advanced;
+            pb.rootTransform = root;
+            pb.pull = 0.05f;
+            pb.spring = 0.1f;
+            pb.stiffness = 0f;
+            pb.gravity = 1f;
+            pb.gravityFalloff = 0f;
+            pb.immobile = 0f;
+            pb.limitType = VRCPhysBoneBase.LimitType.None;
+            pb.allowCollision = VRCPhysBoneBase.AdvancedBool.False;
+            pb.allowGrabbing = VRCPhysBoneBase.AdvancedBool.False;
+            pb.parameter = "SF_BP_Angle" + axis;
+
+            // the PhysBone writes <parameter>_Angle; 0.5 (standing) until its first update so the neutral pose shows first
+            string source = pb.parameter + "_Angle";
+            g.constants[source] = 0.5f;
+            g.floats.Add(RawParam(positive));
+            g.floats.Add(RawParam(negative));
+            g.angleMaps.Add(new AngleMap { source = source, positive = RawParam(positive), negative = RawParam(negative) });
         }
 
         /// <summary>
@@ -242,7 +290,7 @@ namespace Softform.Core
             AddShape(ctx, b, back, "Grav_Spread", b.driveSpreadShape);
             AddShape(ctx, b, upright, "Grav_Squash", b.driveSquashShape);
 
-            if (plan.Plumb)
+            if (plan.HasPosture)
             {
                 Keep(g, front); Keep(g, back);
                 if (plan.sideReceivers) { Keep(g, sideL); Keep(g, sideR); }

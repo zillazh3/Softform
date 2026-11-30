@@ -12,6 +12,9 @@ namespace Softform.Core
         public Vector3 direction;
         public float fraction;
         public bool keepPosition; // only scale (a holder that is not a child of the region's bone, such as a thigh capsule)
+        public bool hit;          // the slap (Hit) receiver: follows its own radius and centre (Hit offset, Hit radius), not the collider's
+        public bool touch;        // the touch (and mutual) receiver: follows its own radius and centre (Touch offset, Touch radius)
+        public bool physBone;     // a PhysBone chain root: scaled by the size blendshapes' PhysBone multiplier (Manual radius) instead of the collider's growth
     }
 
     /// <summary>One transform that follows the size parameter: its local scale and position at each key of the parameter.</summary>
@@ -83,6 +86,24 @@ namespace Softform.Core
                 {
                     var side = left ? keyLayouts[k].left : keyLayouts[k].right;
                     ratios[k] = side.fitRadius / reference.fitRadius;
+                    if (follower.physBone && reference.pbScale > 1e-5f) ratios[k] = side.pbScale / reference.pbScale;
+
+                    if (follower.touch)
+                    {
+                        ratios[k] = reference.TouchVolumeRadius > 1e-5f ? side.TouchVolumeRadius / reference.TouchVolumeRadius : 1f;
+                        var move = side.TouchCenter(follower.direction) - reference.TouchCenter(follower.direction);
+                        positions[k] = t.localPosition + (inverse * move) * reference.ToLocal(1f);
+                        continue;
+                    }
+
+                    if (follower.hit)
+                    {
+                        // the Hit volume has its own radius, offset and size per blendshape state
+                        ratios[k] = reference.HitRadius > 1e-5f ? side.HitRadius / reference.HitRadius : 1f;
+                        var move = side.HitCenter(follower.direction) - reference.HitCenter(follower.direction);
+                        positions[k] = t.localPosition + (inverse * move) * reference.ToLocal(1f);
+                        continue;
+                    }
 
                     if (follower.keepPosition)
                     {

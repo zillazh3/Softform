@@ -5,10 +5,17 @@ using VRC.Dynamics;
 
 namespace Softform
 {
-    public enum GravityMode { Off, Plumb, UprightOnly }
+    /// <summary>Off; Plumb: PhysBone plumb sensor + posture contacts; UprightOnly: built-in Upright only; Angle: posture from PhysBone angle parameters, no contacts (appended last so saved values keep their meaning).</summary>
+    public enum GravityMode { Off, Plumb, UprightOnly, Angle }
 
     /// <summary>How the breast colliders get their shape. AutoDetect is experimental.</summary>
     public enum ColliderMode { Manual, AutoDetect }
+
+    /// <summary>Shape of the region's PhysBone collider.</summary>
+    public enum ColliderShape { Capsule, Sphere }
+
+    /// <summary>Where the PhysBone collision radius comes from: the collider's shape, or the value set on the component.</summary>
+    public enum PhysBoneRadiusMode { FollowCollider, Manual }
 
     /// <summary>Off: not built (cheaper). Menu: a synced toggle in the radial. Always: built and always on, no radial entry, no synced bit.</summary>
     public enum TouchMode { Off, Menu, Always }

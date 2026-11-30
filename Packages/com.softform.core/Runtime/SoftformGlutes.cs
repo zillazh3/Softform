@@ -14,14 +14,17 @@ namespace Softform
     [DisallowMultipleComponent]
     public class SoftformGlutes : SoftformRegion
     {
-        [Tooltip("PhysBone radius in meters: the grab area of each glute bone, and how much it touches the thigh and floor colliders.")]
-        [Range(0.02f, 0.3f)] public float radius = 0.05f;
+        // The target mesh, the size source, the collision values (PhysBone radius, collider shape, offset, rotation, size, hit volume, neighbour
+        // limit), contactScale, touchAmount, impactMinVelocity and handColliders live in SoftformRegion.
 
-        // The target mesh, the size source, the collider shape (mode, radius, stretch, offset, size, neighbour limit), contactScale, touchAmount,
-        // impactMinVelocity and handColliders live in SoftformRegion.
-
-        // A glute is bigger than a breast bone's default: the manual collider shape starts at 9 cm (the base class default is the breast's).
-        public SoftformGlutes() { manualRadius = 0.09f; }
+        // A glute is bigger than a breast bone's default: the manual collider shape starts at 9 cm (the base class default is the breast's),
+        // and its PhysBone radius is the one you set (not taken from the collider).
+        public SoftformGlutes()
+        {
+            manualRadius = 0.09f;
+            physBoneRadiusMode = PhysBoneRadiusMode.Manual;
+            collisionRight.manualRadius = 0.09f;
+        }
 
         [Header("Touch")]
         [Tooltip("Other players' hands flatten the glute. Off = not built. Menu = a toggle in the radial (1 synced bit). Always = always on, nothing in the radial (the default).")]
@@ -85,9 +88,18 @@ namespace Softform
         [Tooltip("Seconds the volume takes to return to rest. Higher = recovers more slowly.")]
         [Range(0.05f, 2f)] public float volumeReleaseSeconds = 0.25f;
 
-        // Reset runs when the component is added in the editor: the glute defaults replace the breast ones of the base class.
-        void Reset()
+        /// <summary>Also copies the thigh capsule values, which are per side when Mirror collision is off.</summary>
+        public override void CopyCollision(bool fromLeft)
         {
+            base.CopyCollision(fromLeft);
+            if (fromLeft) { thighRadiusRight = thighRadius; thighOffsetRight = thighOffset; thighLengthRight = thighLength; }
+            else { thighRadius = thighRadiusRight; thighOffset = thighOffsetRight; thighLength = thighLengthRight; }
+        }
+
+        // Reset runs when the component is added in the editor: the glute defaults replace the breast ones of the base class.
+        protected override void Reset()
+        {
+            base.Reset();
             preset = PresetData.GlutesNatural();
             presetRight = PresetData.GlutesNatural();
             menuName = "Glutes";

@@ -155,6 +155,13 @@ namespace Softform.Tests
                 b.splayAngle = 0f;
                 Assert.IsTrue(InspectorLayout.IsVisible(b, "splayAngle"));
                 Assert.IsFalse(InspectorLayout.IsVisible(b, "splayOffset"));
+                b.gravityMode = GravityMode.Angle; // posture without contacts: splay and side receivers stay, Contact size goes
+                b.splayAngle = 20f;
+                Assert.IsTrue(InspectorLayout.IsVisible(b, "splayAngle"));
+                Assert.IsTrue(InspectorLayout.IsVisible(b, "sideReceivers"));
+                Assert.IsFalse(InspectorLayout.IsVisible(b, "contactScale"));
+                b.gravityMode = GravityMode.Plumb;
+                b.splayAngle = 0f;
 
                 b.touchOthers = TouchMode.Off;
                 b.touchSelf = TouchMode.Off;

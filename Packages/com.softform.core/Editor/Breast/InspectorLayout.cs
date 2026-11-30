@@ -10,6 +10,9 @@ namespace Softform
     /// </summary>
     public static class InspectorLayout
     {
+        /// <summary>The group both inspectors draw with <c>CollisionInspector</c> instead of field by field.</summary>
+        public const string CollisionGroup = "collision";
+
         public readonly struct Group
         {
             public readonly string id;
@@ -39,11 +42,13 @@ namespace Softform
                 new Group("bones", "g.bones", false, "leftBase", "rightBase", "targetMesh"),
                 new Group("setupMore", "g.setupMore", true, "leftEnd", "rightEnd", "menuName", "writeDefaults"),
                 new Group("shape", "g.shape", true,
-                    "breastColliders", "colliderMode", "manualRadius", "manualStretch", "colliderOffset", "colliderSizeScale", "limitRadiusToNeighbour",
                     "sizeBlendshapes", "followBlendshapes", "manualSizeSource", "sizeParameter", "sizeMin", "sizeDefault", "sizeMax")),
             new Tab("physics", "tab.physics",
                 new Group("preset", "g.preset", false, "mirrorLR"),
                 new Group("presetValues", "g.presetValues", true, "preset", "presetRight", "asymmetry"),
+                new Group(CollisionGroup, "g.collision", false, "breastColliders", "mirrorCollision", "physBoneRadiusMode", "radius", "radiusCurve",
+                    "colliderMode", "colliderShape", "manualRadius", "manualStretch", "colliderOffset", "colliderRotation", "colliderSizeScale",
+                    "limitRadiusToNeighbour", "touchOffset", "touchRadius", "hitOffset", "hitRadius", "hitSizeScale", "collisionRight"),
                 new Group("intensity", "g.intensity", true, "seatedIntensity", "afkIntensity", "idleIntensity", "speedFullAt", "braParameter", "braIntensity"),
                 new Group("hands", "g.hands", true, "handColliders")),
             new Tab("effects", "tab.effects",
@@ -62,12 +67,14 @@ namespace Softform
                 new Group("bones", "g.bones", false, "leftBase", "rightBase", "targetMesh"),
                 new Group("setupMore", "g.setupMore", true, "leftEnd", "rightEnd", "menuName", "writeDefaults"),
                 new Group("shape", "g.shape", true,
-                    "colliderMode", "manualRadius", "manualStretch", "colliderOffset", "colliderSizeScale", "limitRadiusToNeighbour",
                     "sizeBlendshapes", "followBlendshapes", "manualSizeSource", "sizeParameter", "sizeMin", "sizeDefault", "sizeMax")),
             new Tab("physics", "tab.physics",
-                new Group("preset", "g.preset", false, "mirrorLR", "radius"),
+                new Group("preset", "g.preset", false, "mirrorLR"),
                 new Group("presetValues", "g.presetValues", true, "preset", "presetRight", "asymmetry"),
-                new Group("colliders", "g.colliders", false, "gluteColliders", "thighColliders", "floorPlane"),
+                new Group(CollisionGroup, "g.collision", false, "gluteColliders", "mirrorCollision", "physBoneRadiusMode", "radius", "radiusCurve",
+                    "colliderMode", "colliderShape", "manualRadius", "manualStretch", "colliderOffset", "colliderRotation", "colliderSizeScale",
+                    "limitRadiusToNeighbour", "touchOffset", "touchRadius", "hitOffset", "hitRadius", "hitSizeScale", "collisionRight"),
+                new Group("colliders", "g.colliders", false, "thighColliders", "floorPlane"),
                 new Group("collidersMore", "g.collidersMore", true,
                     "leftThigh", "rightThigh", "thighRadius", "thighOffset", "thighLength", "thighRadiusRight", "thighOffsetRight", "thighLengthRight",
                     "thighKeepSize", "floorOffset"),
@@ -105,14 +112,16 @@ namespace Softform
                 case "presetRight": return !b.mirrorLR;
                 case "asymmetry": return b.mirrorLR;
 
-                // gravity: Off hides everything else; the posture sensors and splay exist in Plumb mode only
+                // gravity: Off hides everything else; the posture sensors and splay exist in the Plumb and Angle modes only (Contact size: Plumb only, the angle does not depend on it)
                 case "stretchAmount": case "squashAmount": case "spreadAmount": case "driveStretchShape": case "driveSquashShape":
                 case "driveSpreadShape": case "sizeAffectsGravity":
                     return b.gravityMode != GravityMode.Off;
-                case "sideReceivers": case "contactScale": case "splayAngle": case "postureSmoothSeconds":
+                case "contactScale":
                     return b.gravityMode == GravityMode.Plumb;
+                case "sideReceivers": case "splayAngle": case "postureSmoothSeconds":
+                    return b.gravityMode == GravityMode.Plumb || b.gravityMode == GravityMode.Angle;
                 case "splayOffset": case "splayAttackSeconds":
-                    return b.gravityMode == GravityMode.Plumb && b.splayAngle > 0f;
+                    return (b.gravityMode == GravityMode.Plumb || b.gravityMode == GravityMode.Angle) && b.splayAngle > 0f;
                 case "gravityAtSmallest": case "gravityAtLargest":
                     return b.gravityMode != GravityMode.Off && b.sizeAffectsGravity;
 
@@ -147,8 +156,8 @@ namespace Softform
                 case "leftThigh": case "rightThigh": case "thighOffset": case "thighLength": case "thighKeepSize": return g.thighColliders;
                 case "thighRadius": return g.thighColliders && g.colliderMode == ColliderMode.Manual;
                 // AutoDetect measures the thigh capsule's radius, so the radius fields are hidden there
-                case "thighRadiusRight": return g.thighColliders && !g.mirrorLR && g.colliderMode == ColliderMode.Manual;
-                case "thighOffsetRight": case "thighLengthRight": return g.thighColliders && !g.mirrorLR;
+                case "thighRadiusRight": return g.thighColliders && !g.mirrorCollision && g.colliderMode == ColliderMode.Manual;
+                case "thighOffsetRight": case "thighLengthRight": return g.thighColliders && !g.mirrorCollision;
                 case "contactScale": return touch;
                 case "manualRadius": case "manualStretch": return g.colliderMode == ColliderMode.Manual;
                 case "floorOffset": return g.floorPlane;

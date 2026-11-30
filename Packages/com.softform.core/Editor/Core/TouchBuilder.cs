@@ -207,10 +207,13 @@ namespace Softform.Core
             t.floats.AddRange(new[] { raw, def.input, def.output, def.DiffParam, def.FactorParam });
 
             var go = ProxyChainBuilder.NewChild($"{names.obj}_{k.name}_{side}", layout.bone);
-            go.position = layout.CenterWorld + k.direction * (0.5f * layout.fitRadius); // on the side the hand comes from, not on the far side
+            // on the side the hand comes from, not on the far side; the slap (Hit) volume has its own offset and size
+            bool hit = k.name == "Hit";
+            bool touchVolume = k.name == "Touch" || k.name == "Mutual"; // the touch contact has its own offset and radius too
+            go.position = hit ? layout.HitCenter(k.direction) : touchVolume ? layout.TouchCenter(k.direction) : layout.CenterWorld + k.direction * (0.5f * layout.fitRadius);
             var r = go.gameObject.AddComponent<VRCContactReceiver>();
             r.shapeType = ContactBase.ShapeType.Sphere;
-            r.radius = layout.ToLocal(layout.touchRadius); // fitted radius x Contact Size, kept clear of the other breast
+            r.radius = layout.ToLocal(hit ? layout.HitRadius : touchVolume ? layout.TouchVolumeRadius : layout.touchRadius); // Top keeps the fitted radius x Contact Size, kept clear of the other breast
             r.position = Vector3.zero;
             r.receiverType = k.type;
             r.minVelocity = k.minVelocity;
@@ -221,7 +224,7 @@ namespace Softform.Core
             r.parameter = raw;
             if (bySender) r.advancedParameters = ContactReceiver.AdvancedParameter.SenderType;
             (k.allowSelf ? t.receivers : t.othersReceivers).Add(go);
-            t.sizeFollowers.Add(new SizeFollower { transform = go, left = layout.left, direction = k.direction, fraction = 0.5f });
+            t.sizeFollowers.Add(new SizeFollower { transform = go, left = layout.left, direction = k.direction, fraction = 0.5f, hit = hit, touch = touchVolume });
 
             // Squash the bone-local axis closest to the receiver's direction, volume preserving.
             int axis = DominantAxis(bone.InverseTransformDirection(k.direction));
