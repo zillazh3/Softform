@@ -68,9 +68,11 @@ namespace Softform.Tests
         }
 
         [Test]
-        public void Compute_DefaultPlumbWithSplay()
+        public void Compute_PlumbWithSplay_AndAngleIsTheDefault()
         {
-            var b = Rig(out _, out _, out _);      // defaults: Plumb, splay, side receivers, touch others + self in the menu
+            var b = Rig(out _, out _, out _);      // defaults: Angle, splay, side receivers, touch others + self always on
+            Assert.AreEqual(GravityMode.Angle, b.gravityMode);
+            b.gravityMode = GravityMode.Plumb;
             var s = PerfCounter.Compute(b);
             Assert.AreEqual(3, s.physBones);       // 1 preset x 2 sides + plumb
             Assert.AreEqual(6, s.transforms);      // 4 proxies + plumb root and tip
@@ -148,7 +150,7 @@ namespace Softform.Tests
         {
             var b = Rig(out _, out _, out _);
             var baseline = PerfCounter.Compute(b);
-            Assert.AreEqual(7, baseline.contacts); // default: plumb sender + 4 posture receivers + 2 touch receivers
+            Assert.AreEqual(2, baseline.contacts); // default (Angle gravity, no contacts): 2 touch receivers
 
             b.touchTop = true;
             Assert.AreEqual(baseline.contacts + 2, PerfCounter.Compute(b).contacts);

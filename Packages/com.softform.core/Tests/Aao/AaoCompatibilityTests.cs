@@ -53,10 +53,9 @@ namespace Softform.Tests
             AvatarProcessor.ProcessAvatar(_avatar);
 
             Assert.AreEqual(0, _avatar.GetComponentsInChildren<SoftformBreast>(true).Length, "the Softform component is removed before Avatar Optimizer runs");
-            Assert.AreEqual(3, _avatar.GetComponentsInChildren<VRCPhysBone>(true).Length, "two preset PhysBones and the plumb sensor");
+            Assert.AreEqual(4, _avatar.GetComponentsInChildren<VRCPhysBone>(true).Length, "two preset PhysBones and the two Angle sensors");
             Assert.AreEqual(2, _avatar.GetComponentsInChildren<VRCRotationConstraint>(true).Length, "one constraint per breast bone");
             Assert.GreaterOrEqual(_avatar.GetComponentsInChildren<VRCContactReceiver>(true).Length, 2, "the touch receivers");
-            Assert.GreaterOrEqual(_avatar.GetComponentsInChildren<VRCContactSender>(true).Length, 1, "the plumb sender");
 
             var fx = _avatar.GetComponent<VRCAvatarDescriptor>().baseAnimationLayers
                 .Select(l => l.animatorController).OfType<AnimatorController>()

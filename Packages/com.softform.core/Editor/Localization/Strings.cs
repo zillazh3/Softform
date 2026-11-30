@@ -497,7 +497,7 @@ namespace Softform
             A("t.presetRight", null, "Solo se usa con Espejo I/D desactivado.");
             A("t.asymmetry", null, "Con Espejo I/D activado, el Pull y el Momentum del lado derecho varían más o menos esta fracción (0.04 = 3-5 %), para que los lados no se muevan perfectamente espejados. Igual en cada build y en cada cliente. 0 = lados idénticos.");
             A("t.handColliders", null, "PhysBoneColliders de tus manos y dedos que empujan los pechos o los glúteos. Vacío = se detectan solos bajo los huesos de las manos (rigs humanoides).");
-            A("t.gravityMode", null, "Plumb: sensor PhysBone + contactos de postura (5 contactos con los laterales). Angle: la misma postura con dos PhysBones y sus parámetros de ángulo, sin contactos (pruébalo en VRChat). UprightOnly: parámetro Upright integrado, solo intensidad (apto para Quest). Apagado: sin gravedad.");
+            A("t.gravityMode", null, "Angle (predeterminado): la postura con dos PhysBones plumb y sus parámetros de ángulo, sin contactos. Plumb: sensor PhysBone + contactos de postura (5 contactos con los laterales). UprightOnly: parámetro Upright integrado, solo intensidad (apto para Quest). Apagado: sin gravedad.");
             A("t.stretchAmount", null, "Cuánto se estiran los pechos al inclinarse hacia adelante, al acostarse boca abajo y boca arriba.");
             A("t.squashAmount", null, "Intensidad de aplastamiento del modo UprightOnly (Quest). En modo Plumb, acostarse boca arriba estira en lugar de aplastar.");
             A("t.spreadAmount", null, "Cuánto se juntan los pechos al acostarse boca arriba o abajo, y cuánto se desplazan de lado al acostarse de costado.");

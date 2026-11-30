@@ -44,8 +44,8 @@ namespace Softform
         [Range(0f, 1f)] public float braIntensity = 0.35f;
 
         [Header("Gravity and posture")]
-        [Tooltip("Plumb: PhysBone plumb sensor + posture contacts. UprightOnly: built-in Upright parameter, intensity only (Quest-friendly).")]
-        public GravityMode gravityMode = GravityMode.Plumb;
+        [Tooltip("Angle (default): posture from two plumb PhysBones' angle parameters, no contacts. Plumb: PhysBone plumb sensor + posture contacts. UprightOnly: built-in Upright parameter, intensity only (Quest-friendly).")]
+        public GravityMode gravityMode = GravityMode.Angle;
         [Tooltip("How much the breasts stretch when bending forward, lying face down and lying on the back.")]
         [Range(0f, 1f)] public float stretchAmount = 0.5f;
         [Tooltip("Squash intensity of the UprightOnly (Quest) fallback. In Plumb mode lying on the back stretches instead.")]

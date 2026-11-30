@@ -92,7 +92,7 @@ Touch Others / Touch Self can be **Off** (not built), **In the menu** (a toggle)
 
 Default build of the breast module: 3 PhysBone components, 6 affected transforms, 7 contacts, 4 synced bits (all Softform modules together may use 8). The Performance foldout shows the live count and the PC / Quest rank.
 
-**Gravity modes.** *Plumb* (the default) uses a plumb PhysBone and 5 contacts (a sender and Front, Back, Side_L, Side_R). *Angle* (new, **test it in VRChat before relying on it**) reads the posture from two plumb PhysBones through their angle parameters and builds **no gravity contacts**: it adds 1-2 PhysBones (2-4 transforms) and takes the breast build down to 2 contacts. *Upright only* uses the built-in Upright parameter and needs nothing. *Off* removes gravity.
+**Gravity modes.** *Angle* (the default) reads the posture from two plumb PhysBones through their angle parameters and builds **no gravity contacts**: it adds 1-2 PhysBones (2-4 transforms) and keeps the breast build at 2 contacts. *Plumb* uses a plumb PhysBone and 5 contacts (a sender and Front, Back, Side_L, Side_R). *Upright only* uses the built-in Upright parameter and needs nothing. *Off* removes gravity.
 
 | VRChat PC "Excellent" limit | Value |
 |---|---|

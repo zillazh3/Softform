@@ -60,7 +60,7 @@ También puedes agregar los componentes a mano: **Softform > Softform Breast** /
 
 Build por defecto del módulo de pechos: 3 PhysBones, 6 transforms afectados, 7 contactos y 4 bits sincronizados. El panel de rendimiento muestra el conteo en vivo y el rank en PC / Quest.
 
-**Modos de gravedad.** *Plumb* (el predeterminado) usa un PhysBone plumb y 5 contactos (un sender y Front, Back, Side_L, Side_R). *Angle* (nuevo, **pruébalo en VRChat antes de depender de él**) lee la postura de dos PhysBones plumb con sus parámetros de ángulo y **no construye contactos de gravedad**: agrega 1-2 PhysBones (2-4 transforms) y deja el build de pechos en 2 contactos. *Solo Upright* usa el parámetro integrado Upright y no necesita nada. *Apagado* quita la gravedad.
+**Modos de gravedad.** *Angle* (el predeterminado) lee la postura de dos PhysBones plumb con sus parámetros de ángulo y **no construye contactos de gravedad**: agrega 1-2 PhysBones (2-4 transforms) y deja el build de pechos en 2 contactos. *Plumb* usa un PhysBone plumb y 5 contactos (un sender y Front, Back, Side_L, Side_R). *Solo Upright* usa el parámetro integrado Upright y no necesita nada. *Apagado* quita la gravedad.
 
 | Límite "Excellent" de VRChat (PC) | Valor |
 |---|---|
