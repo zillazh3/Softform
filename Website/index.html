@@ -9,37 +9,85 @@
 </head>
 <body>
 <main>
-  <header class="hero">
-    {{ if listingInfo.BannerImage }}<img class="logo" src="{{ listingInfo.BannerImageUrl }}" alt="{{ listingInfo.Name }} logo" width="160" height="160">{{ end }}
-    <div>
-      <h1>{{ listingInfo.Name }}</h1>
-      <p class="lede">{{ listingInfo.Description }}</p>
-      <p class="meta">Published by <a href="{{ listingInfo.Author.Url }}">{{ listingInfo.Author.Name }}</a> &middot; <a href="{{ listingInfo.InfoLink.Url }}">{{ listingInfo.InfoLink.Text }}</a></p>
+  <header class="banner">
+    <div class="banner-text">
+      <span class="banner-name">{{ listingInfo.Name }}</span>
+      <span class="banner-sub">VCC Packages</span>
     </div>
+    <img class="banner-logo" src="logo.png" alt="" width="160" height="160">
   </header>
 
-  <section>
-    <h2>Add to the VRChat Creator Companion</h2>
-    <div class="row">
-      <input id="listing-url" type="text" readonly value="{{ listingInfo.Url }}" aria-label="Listing URL">
-      <button id="copy-url" type="button">Copy URL</button>
-      <button id="add-to-vcc" type="button" class="primary">Add to VCC</button>
-    </div>
-    <p class="hint">Or open VCC, go to Settings &gt; Packages &gt; Add Repository, and paste the URL.</p>
+  <section class="intro">
+    <h1>{{ listingInfo.Name }}</h1>
+    <p class="lede">{{ listingInfo.Description }}</p>
+    <p>Published by <a href="{{ listingInfo.Author.Url }}">{{ listingInfo.Author.Name }}</a></p>
+    <p><a href="{{ listingInfo.InfoLink.Url }}">View on GitHub</a></p>
   </section>
 
-  <section>
-    <h2>Packages</h2>
-    {{ for package in packages }}
-    <article class="package">
-      <h3>{{ package.DisplayName }} <span class="version">{{ package.Version }}</span></h3>
-      <p>{{ package.Description }}</p>
-      <p class="meta"><code>{{ package.Name }}</code> &middot; {{ package.Type }} &middot; {{ package.License }} &middot; <a href="{{ package.ZipUrl }}">Download zip</a></p>
-      <p class="meta">Needs: {{ for dependency in package.Dependencies }}<code>{{ dependency.Name }} {{ dependency.Version }}</code> {{ end }}</p>
-    </article>
-    {{ end }}
+  <section class="url-row">
+    <input id="listing-url" type="text" readonly value="{{ listingInfo.Url }}" aria-label="Listing URL">
+    <button type="button" class="primary add-to-vcc">Add to VCC</button>
+    <button id="copy-url" type="button">Copy</button>
+    <button type="button" class="icon" data-dialog="help" aria-label="Help">?</button>
   </section>
+
+  <input id="search" type="search" placeholder="Search packages..." aria-label="Search packages">
+
+  <div class="panel">
+    <table>
+      <thead>
+        <tr><th>Name</th><th class="col-type">Type</th><th></th></tr>
+      </thead>
+      <tbody id="package-rows">
+        {{ for package in packages }}
+        <tr class="package">
+          <td>
+            <div class="pkg-title">{{ package.DisplayName }}</div>
+            <div class="pkg-desc">{{ package.Description }}</div>
+            <code>{{ package.Name }}</code>
+          </td>
+          <td class="col-type">{{ package.Type }}</td>
+          <td class="actions">
+            <button type="button" class="primary add-to-vcc">Add to VCC</button>
+            <button type="button" class="icon" data-dialog="info-{{ for.index }}" aria-label="Package info">i</button>
+            <details class="menu">
+              <summary aria-label="More actions">&#8943;</summary>
+              <div class="menu-list">
+                <button type="button" data-copy="{{ package.Name }}">Copy package ID</button>
+                <a href="{{ package.ZipUrl }}">Download .zip</a>
+              </div>
+            </details>
+          </td>
+        </tr>
+        {{ end }}
+        <tr id="no-results" hidden><td colspan="3">No packages match your search.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer><a href="{{ listingInfo.InfoLink.Url }}">View on GitHub</a></footer>
 </main>
+
+<dialog id="help">
+  <h2>Add manually</h2>
+  <p>If the button does not open the VRChat Creator Companion, copy the URL and add it yourself:</p>
+  <p>VCC &gt; Settings &gt; Packages &gt; Add Repository, then paste the URL.</p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+{{ for package in packages }}
+<dialog id="info-{{ for.index }}">
+  <h2>{{ package.DisplayName }} <span class="version">{{ package.Version }}</span></h2>
+  <p>{{ package.Description }}</p>
+  <dl>
+    <dt>Package ID</dt><dd><code>{{ package.Name }}</code></dd>
+    <dt>Author</dt><dd><a href="{{ package.Author.Url }}">{{ package.Author.Name }}</a></dd>
+    <dt>License</dt><dd>{{ if package.LicenseUrl }}<a href="{{ package.LicenseUrl }}">{{ package.License }}</a>{{ else }}{{ package.License }}{{ end }}</dd>
+    <dt>Needs</dt><dd>{{ for dependency in package.Dependencies }}<code>{{ dependency.Name }} {{ dependency.Version }}</code> {{ end }}</dd>
+  </dl>
+  <form method="dialog"><a class="button" href="{{ package.ZipUrl }}">Download .zip</a> <button class="primary">Close</button></form>
+</dialog>
+{{ end }}
 <script src="app.js" defer></script>
 </body>
 </html>
