@@ -160,7 +160,7 @@ namespace Softform
         public PresetData preset = PresetData.Natural();
         [Tooltip("Right side values. Used only when Mirror L/R is off.")]
         public PresetData presetRight = PresetData.Natural();
-        [Tooltip("With Mirror L/R on, the right side's Pull and Momentum differ by about this fraction (0.04 = 3-5 %), so the sides do not move perfectly mirrored. The same on every build and every client. 0 = identical sides. Ignored when Mirror L/R is off.")]
+        [Tooltip("With Mirror L/R on, the right side's Pull, Momentum and Spring differ by about this fraction (0.04, shown as 4 %, changes each by 3-5 %), so the sides do not move perfectly mirrored. The same on every build and every client. 0 = identical sides. Ignored when Mirror L/R is off.")]
         [Range(0f, 0.1f)] public float asymmetry = 0.04f;
 
         public string menuName = "Breasts";
@@ -196,6 +196,9 @@ namespace Softform
         public bool floorPlane = false;
         [Tooltip("Height of the floor plane above the avatar's origin, in meters. Raise it to match a bed or other surface you lie on.")]
         [Range(-0.2f, 0.5f)] public float floorOffset = 0.02f;
+
+        [Tooltip("Extra PhysBone colliders added to every PhysBone Softform builds (on top of your hands, the floor and the other side). Empty slots and colliders outside the avatar are ignored.")]
+        public List<VRCPhysBoneColliderBase> customColliders = new List<VRCPhysBoneColliderBase>();
 
         [Header("Collider shape")]
         [Tooltip("Manual: you set the radius, height and offset yourself (reliable, the default). AutoDetect (experimental): measures the shape from the body mesh; it can fail on some meshes, and the offset and size below still apply on top of it.")]

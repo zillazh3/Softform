@@ -13,6 +13,7 @@ namespace Softform.Ndmf
         internal static void Build(BuildContext ctx, SoftformBreast b, bool master)
         {
             var issues = BreastValidation.Validate(b);
+            issues.AddRange(CustomColliders.Issues(b));
             bool failed = false;
             foreach (var issue in issues)
             {
@@ -184,6 +185,7 @@ namespace Softform.Ndmf
             var colliders = new List<VRC.Dynamics.VRCPhysBoneColliderBase>(plan.handColliders);
             if (otherBreast) colliders.Add(otherBreast);
             if (floor) colliders.Add(floor);
+            colliders.AddRange(plan.customColliders);
             ProxyChainBuilder.AddPhysBone(owner, root, multiChild, data, prefix, BreastLayout.PhysBoneRadius(region, side.left, side, shapeScale),
                 colliders, grabOthers, region.CollisionFor(side.left));
             prefixes.Add(prefix);

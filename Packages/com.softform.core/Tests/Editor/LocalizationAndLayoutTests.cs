@@ -155,11 +155,21 @@ namespace Softform.Tests
                 b.splayAngle = 0f;
                 Assert.IsTrue(InspectorLayout.IsVisible(b, "splayAngle"));
                 Assert.IsFalse(InspectorLayout.IsVisible(b, "splayOffset"));
-                b.gravityMode = GravityMode.Angle; // posture without contacts: splay and side receivers stay, Contact size goes
+                b.gravityMode = GravityMode.Angle; // posture without contacts: splay and side receivers stay
                 b.splayAngle = 20f;
                 Assert.IsTrue(InspectorLayout.IsVisible(b, "splayAngle"));
                 Assert.IsTrue(InspectorLayout.IsVisible(b, "sideReceivers"));
-                Assert.IsFalse(InspectorLayout.IsVisible(b, "contactScale"));
+                // Contact size still scales the touch receivers, so it shows while a touch audience is on (the default)
+                Assert.IsTrue(InspectorLayout.IsVisible(b, "contactScale"));
+                Assert.IsTrue(InspectorLayout.IsVisible(b, "touchRadius"));
+                Assert.IsFalse(InspectorLayout.IsVisible(b, "hitRadius"), "the slap volume needs Impact");
+                b.touchImpact = true;
+                Assert.IsTrue(InspectorLayout.IsVisible(b, "hitRadius"));
+                b.touchImpact = false;
+                b.touchOthers = TouchMode.Off;
+                b.touchSelf = TouchMode.Off;
+                Assert.IsFalse(InspectorLayout.IsVisible(b, "contactScale"), "nothing to scale: no touch receivers and no Plumb sensors");
+                Assert.IsFalse(InspectorLayout.IsVisible(b, "touchRadius"));
                 b.gravityMode = GravityMode.Plumb;
                 b.splayAngle = 0f;
 

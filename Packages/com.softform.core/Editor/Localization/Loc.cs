@@ -15,10 +15,21 @@ namespace Softform
 
         const string PrefKey = "Softform.Language";
 
+        // Read once: every label asks for the language, and EditorPrefs is a registry read on Windows. Only this setter changes it.
+        static int _setting = -1;
+
         public static Language Setting
         {
-            get => (Language)EditorPrefs.GetInt(PrefKey, (int)Language.Auto);
-            set => EditorPrefs.SetInt(PrefKey, (int)value);
+            get
+            {
+                if (_setting < 0) _setting = EditorPrefs.GetInt(PrefKey, (int)Language.Auto);
+                return (Language)_setting;
+            }
+            set
+            {
+                _setting = (int)value;
+                EditorPrefs.SetInt(PrefKey, _setting);
+            }
         }
 
         public static bool IsSpanish => Setting == Language.Spanish || (Setting == Language.Auto && Application.systemLanguage == SystemLanguage.Spanish);

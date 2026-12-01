@@ -27,11 +27,48 @@ namespace Softform
 
             // ---- interface
             A("ui.language", "Language / Idioma", "Language / Idioma");
-            A("ui.intro", "Editor-only. Builds proxy chains, constraints, FX layer and menu at build time (NDMF); the source avatar is not modified.",
-                "Solo del editor. Construye cadenas proxy, constraints, capa FX y menú al compilar (NDMF); el avatar original no se modifica.");
-            A("ui.status", "{0} error(s), {1} warning(s)   |   PC {2}, Quest {3}", "{0} error(es), {1} advertencia(s)   |   PC {2}, Quest {3}");
+            A("ui.intro", "Softform adds nothing to your scene. When you build or upload, it adds the breast physics, the touch effects and the menu to a copy of the avatar (through NDMF); the avatar in your scene is not modified.",
+                "Softform no agrega nada a tu escena. Al compilar o subir, agrega la física de los pechos, los efectos de touch y el menú a una copia del avatar (con NDMF); el avatar de tu escena no se modifica.");
+            A("ui.status", "{0} error(s), {1} warning(s)   |   PC {2}, Quest {3} (this module only)", "{0} error(es), {1} advertencia(s)   |   PC {2}, Quest {3} (solo este módulo)");
+            A("ui.statusOk", "Ready   |   PC {0}, Quest {1} (this module only)", "Listo   |   PC {0}, Quest {1} (solo este módulo)");
+            A("ui.notes", "Notes ({0})", "Notas ({0})");
+            A("ui.needBones", "Assign the base bones in Setup first: nothing is built until then and the previews have nothing to show.",
+                "Primero asigna los huesos base en Configuración: hasta entonces no se construye nada y las vistas previas no tienen qué mostrar.");
+            A("ui.leftValues", "Left side values", "Valores del lado izquierdo");
+            A("ui.basedOn", "Custom, based on '{0}'", "Personalizado, basado en '{0}'");
+            A("ui.resetTo", "Reset to '{0}'", "Restablecer a '{0}'");
+            A("pg.firm", "Supported and firm", "Soportado y firme");
+            A("pg.soft", "Natural to soft", "De natural a suave");
+            A("pg.bouncy", "Bouncy", "Con rebote");
+            A("pg.saved", "Saved", "Guardados");
+            A("pb.motion", "Motion", "Movimiento");
+            A("pb.weight", "Weight", "Peso");
+            A("pb.limits", "Limits", "Límites");
+            A("hands.info", "{0} hand collider(s) found (your own list, or the ones auto-detected under your hands). Every bone of every PhysBone Softform builds is checked against each of them: {1} collision checks for this module. Fewer colliders (just the palms and fingertips) means a better PC rank.",
+                "{0} collider(s) de mano encontrado(s) (tu lista, o los que se detectan solos bajo tus manos). Cada hueso de cada PhysBone que construye Softform se revisa contra cada uno: {1} chequeos de colisión en este módulo. Menos colliders (solo palmas y puntas de los dedos) da un mejor rank en PC.");
+            A("info.willBuild", "What Softform will build", "Qué va a construir Softform");
+            A("info.menu", "Radial menu: Softform > {0}, with {1}.", "Menú radial: Softform > {0}, con {1}.");
+            A("info.params", "{0} synced parameter(s): {1}. With two or more Softform modules one more (SF/On) switches them all.",
+                "{0} parámetro(s) sincronizado(s): {1}. Con dos o más módulos de Softform, uno más (SF/On) los apaga todos.");
+            A("cost.line", "Costs {0}", "Cuesta {0}");
+            A("cost.pb", "PhysBone(s)", "PhysBone(s)");
+            A("cost.tr", "transform(s)", "transform(s)");
+            A("cost.col", "collider(s)", "collider(s)");
+            A("cost.chk", "collision check(s)", "chequeo(s) de colisión");
+            A("cost.con", "contact(s)", "contacto(s)");
+            A("cost.bit", "synced bit(s)", "bit(s) sincronizado(s)");
+            A("cost.aud", "audio source(s)", "fuente(s) de audio");
+            A("cost.par", "particle system(s)", "sistema(s) de partículas");
+            A("pf.noteModule", "These counts are for this module only. VRChat ranks the whole avatar, hair and tail PhysBones included.",
+                "Estos conteos son solo de este módulo. VRChat califica el avatar completo, con los PhysBones del pelo y la cola incluidos.");
+            A("pf.noteExtras", "These counts are for this module only. VRChat ranks the whole avatar. Audio sources and particle systems are listed but not part of the PC / Quest rank above: check the avatar's rank in the VRChat SDK Control Panel.",
+                "Estos conteos son solo de este módulo. VRChat califica el avatar completo. Las fuentes de audio y los sistemas de partículas aparecen en la lista pero no cuentan en el rank de PC / Quest de arriba: revisa el rank del avatar en el VRChat SDK Control Panel.");
             A("ui.noIssues", "No issues.", "Sin problemas.");
             A("ui.suggestBones", "Suggest bones by name", "Sugerir huesos por nombre");
+            A("ui.ccAdd", "Add Collider", "Agregar collider");
+            A("ui.ccRemove", "Remove Collider", "Quitar collider");
+            A("ui.ccPing", "Ping in Hierarchy", "Mostrar en la jerarquía");
+            A("ui.ccSkipped", "Custom colliders: {0} already in the list, skipped.", "Colliders propios: {0} ya estaban en la lista, se omitieron.");
 
             // Tools > Softform > Setup
             A("ui.setup.title", "Softform Setup", "Configuración de Softform");
@@ -86,9 +123,13 @@ namespace Softform
             A("dlg.suggestedShapesTitle", "Softform: suggested size blendshapes", "Softform: blendshapes de tamaño sugeridos");
             A("dlg.suggestedShapes", "{0}\n\nUse these as the size blendshapes?", "{0}\n\n¿Usar estos como blendshapes de tamaño?");
             A("dlg.importError", "Could not import the preset:\n{0}", "No se pudo importar el preset:\n{0}");
-            A("dlg.importTitle", "Import breast preset", "Importar preset de pecho");
-            A("dlg.exportTitle", "Export breast preset", "Exportar preset de pecho");
+            A("dlg.importTitle", "Import preset", "Importar preset");
+            A("dlg.exportTitle", "Export preset", "Exportar preset");
             A("dlg.saveTitle", "Save breast preset", "Guardar preset de pecho");
+            A("dlg.newPreset", "New Breast Preset", "Nuevo preset de pecho");
+            A("dlg.noBoneMatchGlute", "No bone matched Glute, Butt, Booty or Bum.", "Ningún hueso coincide con Glute, Butt, Booty o Bum.");
+            A("dlg.noShapeMatchGlute", "No blendshape on the target mesh looks like a glute size (Glute, Butt, Booty or Bum).",
+                "Ningún blendshape de la malla objetivo parece de tamaño de glúteo (Glute, Butt, Booty o Bum).");
             A("dlg.saveMessage", "Choose where to save the preset.", "Elige dónde guardar el preset.");
             A("dlg.readWrite", "This changes the import settings of\n{0}\nand reimports it. The mesh will use more memory in the build. Continue?",
                 "Esto cambia la configuración de importación de\n{0}\ny lo reimporta. La malla usará más memoria en el build. ¿Continuar?");
@@ -115,8 +156,10 @@ namespace Softform
             A("cv.kind.Floor", "Floor plane", "Plano de piso");
             A("cv.mirrorOn", "Mirror collision is on: the right side uses the left values, and any edit changes both. Use the buttons to copy one side onto the other and tune each separately.",
                 "Espejo de colisión está activo: el lado derecho usa los valores del izquierdo y cualquier cambio afecta a los dos. Usa los botones para copiar un lado al otro y ajustar cada uno por separado.");
-            A("cv.mirrorLR", "Mirror left → right", "Espejar izquierdo → derecho");
-            A("cv.mirrorRL", "Mirror right → left", "Espejar derecho → izquierdo");
+            A("cv.mirrorLR", "Copy left → right (and unlink)", "Copiar izquierdo → derecho (y separar)");
+            A("cv.mirrorRL", "Copy right → left (and unlink)", "Copiar derecho → izquierdo (y separar)");
+            A("cv.backToBase", "Back to base values", "Volver a los valores base");
+            A("cv.shapeTitle", "Collision shape and size", "Forma y tamaño de la colisión");
             A("cv.sectionRadius", "PhysBone radius (what touches colliders and is grabbed)", "Radio del PhysBone (lo que toca colliders y se agarra)");
             A("cv.sectionCollider", "Assigned collider (what the other side's PhysBone collides with)", "Collider asignado (contra lo que choca el PhysBone del otro lado)");
             A("cv.sectionTouch", "Touch contact (Contact Receiver)", "Contacto de touch (Contact Receiver)");
@@ -128,8 +171,6 @@ namespace Softform
                 "Radio en el mundo {0:0.000} m · escala del proxy {1:0.000} · valor enviado al PhysBone {2:0.000}. La vista previa y el volumen construido miden lo mismo, sin importar la escala del rig.");
             A("cv.slapInfo", "The slap is a VRChat Contact Receiver, kept apart from the collider above (OnEnter, tags Hand and Finger, minimum speed {1:0.##} m/s) on the chain {0}. The physical push comes from your hand PhysBoneColliders: {2}.",
                 "El slap es un Contact Receiver de VRChat, aparte del collider de arriba (OnEnter, tags Hand y Finger, velocidad mínima {1:0.##} m/s) en la cadena {0}. El empujón físico viene de tus PhysBoneColliders de las manos: {2}.");
-            A("cv.hitOff", "The slap detection volume is built when Touch Impact is on (Effects tab) and a touch audience is not Off. Turn it on to edit the Hit volume here.",
-                "El volumen de detección del slap se construye cuando Touch Impact está activo (pestaña Effects) y alguna audiencia de touch no está en Off. Actívalo para editar aquí el volumen Hit.");
             A("cv.noHands", "none found", "ninguno encontrado");
             A("cv.notBuilt", "not built", "no se construye");
             A("tool.move", "Move", "Mover");
@@ -178,11 +219,11 @@ namespace Softform
             A("t.touchOffset", null, "Mueve el contacto de touch, en metros, desde su lugar por defecto: X hacia afuera (espejado en el derecho), Y arriba, Z adelante. Es independiente del collider.");
             A("f.touchRadius", "Touch radius (m, 0 = auto)", "Radio del Touch (m, 0 = auto)");
             A("t.touchRadius", "Radius of the touch contact in meters, on its own: it does not depend on the collider, Contact size or the neighbour limit. 0 = automatic (collider size x Contact size).", "Radio del contacto de touch en metros, por sí solo: no depende del collider, del Contact size ni del tope del lado vecino. 0 = automático (tamaño del collider x Contact size).");
-            A("f.hitOffset", "Hit offset (m)", "Offset del Hit (m)");
+            A("f.hitOffset", "Slap volume offset (m)", "Offset del volumen de slap (m)");
             A("t.hitOffset", null, "Mueve el volumen de detección del slap, en metros, desde su lugar por defecto: X hacia afuera (espejado en el derecho), Y arriba, Z adelante. Es independiente del collider.");
-            A("f.hitRadius", "Hit radius (m, 0 = auto)", "Radio del Hit (m, 0 = auto)");
+            A("f.hitRadius", "Slap volume radius (m, 0 = auto)", "Radio del volumen de slap (m, 0 = auto)");
             A("t.hitRadius", "Radius of the slap detection volume in meters, on its own: it does not depend on the collider, Contact size or the neighbour limit. 0 = automatic (the touch receiver size).", "Radio del volumen de detección del slap en metros, por sí solo: no depende del collider, del Contact size ni del tope del lado vecino. 0 = automático (el tamaño del receptor de touch).");
-            A("f.hitSizeScale", "Hit size", "Tamaño del Hit");
+            A("f.hitSizeScale", "Slap volume size", "Tamaño del volumen de slap");
             A("t.hitSizeScale", null, "Multiplicador del tamaño del volumen de detección del slap. Es independiente del collider.");
             A("f.collisionRight", "Right side collision values", "Valores de colisión del lado derecho");
             A("t.collisionRight", "Collision values of the right side, used when Mirror collision is off.", "Valores de colisión del lado derecho, se usan cuando Espejo de colisión está desactivado.");
@@ -202,8 +243,8 @@ namespace Softform
             A("pv.fixErrors", "Fix the setup errors to preview the colliders.", "Corrige los errores de configuración para ver los colliders.");
             A("pv.needMesh", "Assign the target mesh (the body) to fit the colliders to it. Without it they are spheres sized from the bone chain.",
                 "Asigna la malla objetivo (el cuerpo) para ajustar los colliders a ella. Sin malla son esferas del tamaño de la cadena de huesos.");
-            A("pv.manualInfo", "Manual mode: set Manual Radius, Manual Stretch, Collider Size Scale and Collider Offset above and watch the green capsules in the scene view. Nothing is measured from the mesh.",
-                "Modo manual: ajusta Radio manual, Estiramiento manual, Escala del collider y Offset del collider arriba y mira las cápsulas verdes en la escena. No se mide nada de la malla.");
+            A("pv.manualInfo", "Manual mode: set Manual radius, Manual stretch, Collider size scale and Collider offset in Physics > Collision (Advanced) and watch the green capsules in the scene view. Nothing is measured from the mesh.",
+                "Modo manual: ajusta Radio manual, Estiramiento manual, Escala del collider y Offset del collider en Física > Colisión (Avanzado) y mira las cápsulas verdes en la escena. No se mide nada de la malla.");
             A("pv.autoOk", "AutoDetect (experimental): fitted to the body mesh. {0}", "AutoDetect (experimental): ajustado a la malla del cuerpo. {0}");
             A("pv.fail", "Could not measure the body ({0}): {1}\nUsing spheres from the bone chain.", "No se pudo medir el cuerpo ({0}): {1}\nSe usan esferas de la cadena de huesos.");
             A("pv.redetect", "Re-detect size curve", "Re-detectar curva de tamaño");
@@ -238,10 +279,10 @@ namespace Softform
             A("adj.s.offset", "offset", "offset");
             A("adj.s.rotation", "rotation", "rotación");
             A("adj.s.size", "size", "tamaño");
-            A("cv.stateBase", "Editing the base values: every size blendshape is at 0. Move the size bar in Setup > Shape and size to edit a size.",
-                "Editando los valores base: todos los blendshapes de tamaño están en 0. Mueve la barra de tamaño en Setup > Shape and size para editar un tamaño.");
-            A("cv.stateShape", "Editing the adjustment of '{0}' (weight {1} %). What you change here only applies at this size; move the size bar to 0 to edit the base values.",
-                "Editando el ajuste de '{0}' (peso {1} %). Lo que cambies aquí solo aplica a este tamaño; mueve la barra de tamaño a 0 para editar los valores base.");
+            A("cv.stateBase", "Editing the base values: every size blendshape is at 0. To edit a size instead, move the size bar in Setup > Size and fit.",
+                "Editando los valores base: todos los blendshapes de tamaño están en 0. Para editar un tamaño, mueve la barra de tamaño en Configuración > Tamaño y ajuste.");
+            A("cv.stateShape", "Editing the adjustment of '{0}' (weight {1} %). What you change here only applies at this size. Use the button to go back to the base values.",
+                "Editando el ajuste de '{0}' (peso {1} %). Lo que cambies aquí solo aplica a este tamaño. Usa el botón para volver a los valores base.");
             A("cv.pbBaseOnly", "The breast PhysBone radius is a base value: VRChat cannot change it with the size.", "El radio del PhysBone del pecho es un valor base: VRChat no lo puede cambiar con el tamaño.");
 
             // ---- performance
@@ -275,7 +316,9 @@ namespace Softform
             A("v.noShape", "Blendshape '{0}' not found on '{1}': it will not be driven. The bones still do the deformation.", "No se encontró el blendshape '{0}' en '{1}': no se va a manejar. Los huesos igual hacen la deformación.");
             A("v.noWeights", "'{0}' and the bones below it have no vertex weights in '{1}'.", "'{0}' y los huesos debajo de él no tienen pesos de vértices en '{1}'.");
             A("v.existingPb", "Existing PhysBone on '{0}' targets the base bones and will be disabled at build.", "Hay un PhysBone en '{0}' que apunta a los huesos base; se va a desactivar al compilar.");
-            A("v.noHands", "No hand PhysBoneColliders found: your own hands will not push the breasts or glutes. Add VRCPhysBoneColliders to your hands (auto-detected on humanoid rigs) or assign them in Hand Colliders.",
+            A("v.ccEmpty", "Custom colliders: {0} empty slot(s) will be ignored at build.", "Colliders propios: {0} espacio(s) vacío(s) se van a ignorar al construir.");
+            A("v.ccOutside", "Custom collider '{0}' is not under this avatar: it will be ignored at build.", "El collider propio '{0}' no está dentro de este avatar: se va a ignorar al construir.");
+            A("v.noHands","No hand PhysBoneColliders found: your own hands will not push the breasts or glutes. Add VRCPhysBoneColliders to your hands (auto-detected on humanoid rigs) or assign them in Hand Colliders.",
                 "No se encontraron PhysBoneColliders en las manos: tus propias manos no van a empujar los pechos ni los glúteos. Agrega VRCPhysBoneColliders a tus manos (se detectan solos en rigs humanoides) o asígnalos en Colliders de las manos.");
             A("v.bits", "Synced parameters use {0} bits in total across the Softform modules, over the budget of {1} (Allow Others Grab and the Menu touch toggles each add one). Turn some off if the avatar's parameter memory is tight.",
                 "Los parámetros sincronizados usan {0} bits en total entre los módulos de Softform, por encima del presupuesto de {1} (Permitir que otros agarren y los toggles de toque en el menú agregan uno cada uno). Desactiva alguno si la memoria de parámetros del avatar está justa.");
@@ -289,6 +332,9 @@ namespace Softform
                 "Touch desde arriba e Impacto necesitan Touch de otros o Touch propio: no se construyen con ambos apagados.");
             A("v.noMesh", "No target mesh is set. '{0}' looks like the body.", "No hay malla objetivo. '{0}' parece ser el cuerpo.");
             A("v.noShapesSet", "Size blendshapes are empty; '{0}' has {1} that look like breast size shapes.", "Los blendshapes de tamaño están vacíos; '{0}' tiene {1} que parecen de tamaño de pecho.");
+            A("v.noShapesSetGlute", "Size blendshapes are empty; '{0}' has {1} that look like glute size shapes.", "Los blendshapes de tamaño están vacíos; '{0}' tiene {1} que parecen de tamaño de glúteo.");
+            A("v.writeDefaults", "Write Defaults is {0} on this component, but every state of the avatar's FX controller ({2} states) uses {1}. Mixed Write Defaults can break animations. Match it, or change it in Setup > Build options.",
+                "Write Defaults está en {0} en este componente, pero todos los estados del controller FX del avatar ({2} estados) usan {1}. Mezclar Write Defaults puede romper animaciones. Iguálalo, o cámbialo en Configuración > Opciones de build.");
 
             // ---- fix buttons
             A("fix.suggestBones", "Suggest bones by name", "Sugerir huesos por nombre");
@@ -297,6 +343,7 @@ namespace Softform
             A("fix.grabOff", "Turn off Allow Others Grab", "Desactivar Permitir que otros agarren");
             A("fix.manualOff", "Turn off manual size source", "Desactivar la fuente de tamaño manual");
             A("fix.gravShapesOff", "Turn off the Grav_ blendshapes", "Desactivar los blendshapes Grav_");
+            A("fix.writeDefaults", "Set Write Defaults to {0}", "Poner Write Defaults en {0}");
 
             // glutes module
             A("v.gluteNoBase", "Assign at least one glute base bone. The glute bones must already exist and be weighted in your avatar (create them in Blender); Softform does not create them.",
@@ -331,30 +378,37 @@ namespace Softform
             A("e.SlapSound.Slap5", "Slap 5", "Nalgada 5");
             A("e.SlapSound.Custom", "Custom clip", "Clip personalizado");
             A("ui.gluteNaturalDefault","Glute Natural (default)", "Glute Natural (por defecto)");
-            A("ui.introGlutes", "Glutes module. Editor-only: builds proxy chains, PhysBones, constraints, colliders, touch, slap (with sound and particles), grab, volume, menu and the On toggle at build time (NDMF); the source avatar is not modified. Posture deformation comes later.",
-                "Módulo de glúteos. Solo del editor: al compilar (NDMF) crea cadenas proxy, PhysBones, constraints, colliders, toque, nalgada (con sonido y partículas), agarre, volumen, menú y el toggle On; el avatar original no se modifica. La deformación por postura viene después.");
+            A("ui.introGlutes", "Softform adds nothing to your scene. When you build or upload, it adds the glute physics, the touch and slap effects (with sound and particles), the volume effect and the menu to a copy of the avatar (through NDMF); the avatar in your scene is not modified.",
+                "Softform no agrega nada a tu escena. Al compilar o subir, agrega la física de los glúteos, los efectos de touch y nalgada (con sonido y partículas), el efecto de volumen y el menú a una copia del avatar (con NDMF); el avatar de tu escena no se modifica.");
             A("f.radius", "Radius", "Radio");
             A("t.radius", null, "Radio del PhysBone en metros, medido en el mundo sin importar la escala del rig: define el área de agarre de cada hueso y qué tanto toca los colliders. Se usa en modo Manual. Con «Limitar radio al lado vecino» nunca pasa de 0.45 × la distancia entre los dos lados.");
 
             // inspector tabs and groups (Breast and Glutes)
             A("tab.setup", "Setup", "Configuración");
             A("tab.physics", "Physics", "Física");
-            A("tab.effects", "Effects", "Efectos");
+            A("tab.effects", "Interaction", "Interacción");
             A("tab.info", "Info", "Info");
             A("ui.advanced", "Advanced: {0}", "Avanzado: {0}");
             A("g.bones", "Bones and mesh", "Huesos y malla");
-            A("g.setupMore", "More options", "Más opciones");
-            A("g.shape", "Shape and size (colliders, preview)", "Forma y tamaño (colliders, vista previa)");
-            A("g.preset", "Preset", "Preset");
-            A("g.presetValues", "Preset values", "Valores del preset");
-            A("g.intensity", "Intensity", "Intensidad");
-            A("g.hands", "Hand colliders", "Colliders de manos");
+            A("g.setupMore", "Build options", "Opciones de build");
+            A("g.shape", "Size and fit", "Tamaño y ajuste");
+            A("g.sizeManual", "Manual size source", "Fuente de tamaño manual");
+            A("g.preset", "Preset and sides", "Preset y lados");
+            A("g.presetValues", "Fine-tune", "Ajuste fino");
+            A("g.intensity", "Physics strength by situation", "Fuerza de la física por situación");
+            A("g.hands", "Hand and custom colliders", "Colliders de manos y propios");
+            A("g.floor", "Floor", "Piso");
+            A("g.collidersGlutes", "Thighs and floor", "Muslos y piso");
+            A("g.slap", "Slap", "Slap (golpe)");
+            A("g.grab", "Grab", "Agarre");
+            A("g.contacts", "Contact volumes (touch and slap)", "Volúmenes de contacto (touch y slap)");
             A("g.gravity", "Gravity and posture", "Gravedad y postura");
             A("g.gravityMore", "Gravity details", "Detalles de gravedad");
             A("g.touch", "Touch", "Toque");
             A("g.touchMore", "Touch extras", "Extras de toque");
             A("g.colliders", "Colliders", "Colliders");
-            A("g.collidersMore", "Collider details", "Detalles de los colliders");
+            A("g.collidersMore", "Thigh details", "Detalles de los muslos");
+            A("g.customColliders", "Custom colliders", "Colliders propios");
             A("g.volume", "Volume (squash and spread)", "Volumen (aplastar y abrir)");
             A("g.volumeMore", "Volume details and blendshapes", "Detalles del volumen y blendshapes");
 
@@ -370,11 +424,11 @@ namespace Softform
             A("f.thighLength", "Thigh collider length", "Largo del collider de muslo");
             A("t.thighLength", null, "Largo de la cápsula del muslo como múltiplo de la distancia cadera-rodilla, escalado desde su centro. 1 = todo el muslo.");
             A("f.thighRadiusRight", "Right thigh radius", "Radio del muslo derecho");
-            A("t.thighRadiusRight", null, "Radio de la cápsula del muslo derecho en metros. Solo se usa con el espejo I/D desactivado.");
+            A("t.thighRadiusRight", null, "Radio de la cápsula del muslo derecho en metros. Solo se usa con Espejo de colisión desactivado.");
             A("f.thighOffsetRight", "Right thigh offset", "Offset del muslo derecho");
-            A("t.thighOffsetRight", null, "Offset de la cápsula del muslo derecho, en los mismos ejes que el izquierdo (X hacia afuera). Solo se usa con el espejo I/D desactivado.");
+            A("t.thighOffsetRight", null, "Offset de la cápsula del muslo derecho, en los mismos ejes que el izquierdo (X hacia afuera). Solo se usa con Espejo de colisión desactivado.");
             A("f.thighLengthRight", "Right thigh length", "Largo del muslo derecho");
-            A("t.thighLengthRight", null, "Multiplicador del largo de la cápsula del muslo derecho. Solo se usa con el espejo I/D desactivado.");
+            A("t.thighLengthRight", null, "Multiplicador del largo de la cápsula del muslo derecho. Solo se usa con Espejo de colisión desactivado.");
             A("f.thighKeepSize", "Respect my size", "Respetar mi tamaño");
             A("t.thighKeepSize", null, "Desactivado (por defecto): la cápsula se achica sola hasta no tocar el glúteo en reposo, porque un collider que lo traslapa lo mantiene desplazado. Activado: se construye exactamente con el tamaño de arriba, aunque lo traslape (aparece un aviso).");
             A("f.thighOffset", "Thigh collider offset", "Offset del collider de muslo");
@@ -418,8 +472,9 @@ namespace Softform
             A("f.mirrorLR", "Mirror L/R", "Espejo I/D");
             A("f.preset", "Preset values", "Valores del preset");
             A("f.presetRight", "Right side values", "Valores del lado derecho");
-            A("f.asymmetry", "Asymmetry", "Asimetría");
+            A("f.asymmetry", "Left/right variation (%)", "Variación izquierda/derecha (%)");
             A("f.handColliders", "Hand colliders", "Colliders de las manos");
+            A("f.customColliders", "Custom colliders", "Colliders propios");
             A("f.gravityMode", "Gravity mode", "Modo de gravedad");
             A("f.stretchAmount", "Stretch amount", "Cantidad de estiramiento");
             A("f.squashAmount", "Squash amount", "Cantidad de aplastamiento");
@@ -438,10 +493,10 @@ namespace Softform
             A("f.postureSmoothSeconds", "Posture smoothing (s)", "Suavizado de postura (s)");
             A("f.touchOthers", "Touch Others", "Touch de otros");
             A("f.touchSelf", "Touch Self", "Touch propio");
-            A("f.touchAmount", "Touch amount", "Intensidad de touch");
+            A("f.touchAmount", "Touch strength", "Intensidad de touch");
             A("f.touchTop", "Touch from above", "Touch desde arriba");
-            A("f.touchImpact", "Impact (slaps)", "Impacto (golpes)");
-            A("f.impactMinVelocity", "Impact min velocity", "Velocidad mínima de impacto");
+            A("f.touchImpact", "Slap (fast hits)", "Slap (golpes rápidos)");
+            A("f.impactMinVelocity", "Slap min speed (m/s)", "Velocidad mínima del slap (m/s)");
             A("f.touchMutual", "Mutual squash", "Aplastamiento mutuo");
             A("f.allowOthersGrab", "Allow Others Grab", "Permitir que otros agarren");
             A("f.breastColliders", "Breast colliders", "Colliders de pecho");
@@ -485,8 +540,8 @@ namespace Softform
             A("f.splayFactor", "Splay factor", "Factor de splay");
 
             // ---- field tooltips (English comes from the [Tooltip] attribute unless given here)
-            A("t.leftBase", "The bone where the left breast starts. \"Suggest bones\" finds it by name.", "El hueso donde empieza el pecho izquierdo. «Sugerir huesos» lo busca por nombre.");
-            A("t.rightBase", "The bone where the right breast starts. \"Suggest bones\" finds it by name.", "El hueso donde empieza el pecho derecho. «Sugerir huesos» lo busca por nombre.");
+            A("t.leftBase", "The bone where the left side starts (the breast or the glute). \"Suggest bones\" finds it by name.", "El hueso donde empieza el lado izquierdo (el pecho o el glúteo). «Sugerir huesos» lo busca por nombre.");
+            A("t.rightBase", "The bone where the right side starts (the breast or the glute). \"Suggest bones\" finds it by name.", "El hueso donde empieza el lado derecho (el pecho o el glúteo). «Sugerir huesos» lo busca por nombre.");
             A("t.leftEnd", null, "Opcional. Vacío = sigue al primer hijo, hasta 3 huesos.");
             A("t.rightEnd", null, "Opcional. Vacío = sigue al primer hijo, hasta 3 huesos.");
             A("t.targetMesh", "The body's SkinnedMeshRenderer. Used to measure the colliders and to read the size blendshapes.", "El SkinnedMeshRenderer del cuerpo. Se usa para medir los colliders y leer los blendshapes de tamaño.");
@@ -495,8 +550,9 @@ namespace Softform
             A("t.mirrorLR", null, "Activado: el lado derecho usa los valores del preset izquierdo (con la asimetría). Desactivado: preset por lado. La colisión tiene su propio Espejo de colisión.");
             A("t.preset", null, "Valores de PhysBone que se construyen en el avatar. Elige un preset en la biblioteca de arriba o edítalos a mano. Solo se construye este preset (sin cambio por radial), lo que mantiene bajo el conteo de PhysBones.");
             A("t.presetRight", null, "Solo se usa con Espejo I/D desactivado.");
-            A("t.asymmetry", null, "Con Espejo I/D activado, el Pull y el Momentum del lado derecho varían más o menos esta fracción (0.04 = 3-5 %), para que los lados no se muevan perfectamente espejados. Igual en cada build y en cada cliente. 0 = lados idénticos.");
+            A("t.asymmetry", null, "Con Espejo I/D activado, el Pull, el Momentum y el Spring del lado derecho varían más o menos este porcentaje (4 % = cambios de 3-5 %), para que los lados no se muevan perfectamente espejados. Igual en cada build y en cada cliente. 0 = lados idénticos.");
             A("t.handColliders", null, "PhysBoneColliders de tus manos y dedos que empujan los pechos o los glúteos. Vacío = se detectan solos bajo los huesos de las manos (rigs humanoides).");
+            A("t.customColliders", null, "PhysBoneColliders extra que se agregan a todos los PhysBones que construye Softform (además de tus manos, el piso y el otro lado). Los espacios vacíos y los colliders fuera del avatar se ignoran.");
             A("t.gravityMode", null, "Angle (predeterminado): la postura con dos PhysBones plumb y sus parámetros de ángulo, sin contactos. Plumb: sensor PhysBone + contactos de postura (5 contactos con los laterales). UprightOnly: parámetro Upright integrado, solo intensidad (apto para Quest). Apagado: sin gravedad.");
             A("t.stretchAmount", null, "Cuánto se estiran los pechos al inclinarse hacia adelante, al acostarse boca abajo y boca arriba.");
             A("t.squashAmount", null, "Intensidad de aplastamiento del modo UprightOnly (Quest). En modo Plumb, acostarse boca arriba estira en lugar de aplastar.");
@@ -548,7 +604,7 @@ namespace Softform
             A("t.momentum", "Advanced integration only. How much the bones wobble on the way back to rest. Above about 0.5 it wobbles like a spring.", "Solo integración Advanced. Cuánto oscilan los huesos al regresar al reposo. Arriba de ~0.5 rebotan como resorte.");
             A("t.stiffness", "Advanced integration only. How much the bones try to stay where they are.", "Solo integración Advanced. Cuánto tratan los huesos de mantenerse donde están.");
             A("t.gravity", "How much gravity pulls the bones down.", "Cuánto jala la gravedad los huesos hacia abajo.");
-            A("t.gravityFalloff", "1 = gravity does not move the rest pose, it only acts once the breast is displaced.", "1 = la gravedad no mueve la pose de reposo, solo actúa cuando el pecho se desplaza.");
+            A("t.gravityFalloff", "1 = gravity does not move the rest pose, it only acts once the bones are displaced.", "1 = la gravedad no mueve la pose de reposo, solo actúa cuando los huesos se desplazan.");
             A("t.immobile", "Reduces the movement that comes from the body: higher = less twitchy and heavier.", "Reduce el movimiento que viene del cuerpo: más alto = menos nervioso y más pesado.");
             A("t.maxPitch", "Vertical range in degrees.", "Rango vertical en grados.");
             A("t.maxYaw", "Sideways range in degrees.", "Rango horizontal en grados.");

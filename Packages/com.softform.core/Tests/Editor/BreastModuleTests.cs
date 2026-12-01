@@ -146,6 +146,18 @@ namespace Softform.Tests
         }
 
         [Test]
+        public void Compute_CustomCollidersAddCollisionChecks()
+        {
+            var b = Rig(out _, out _, out _);
+            b.gravityMode = GravityMode.Off;
+            b.breastColliders = false;
+            var custom = Spawn("Custom").AddComponent<VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBoneCollider>();
+            b.customColliders.Add(custom);
+            b.customColliders.Add(custom); // listed twice, counted once
+            Assert.AreEqual(4, PerfCounter.Compute(b).collisionChecks); // 4 proxies x 1 collider
+        }
+
+        [Test]
         public void Compute_TouchExtrasCostContactsAndStayOffByDefault()
         {
             var b = Rig(out _, out _, out _);

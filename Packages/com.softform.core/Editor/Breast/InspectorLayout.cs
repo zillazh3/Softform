@@ -10,8 +10,10 @@ namespace Softform
     /// </summary>
     public static class InspectorLayout
     {
-        /// <summary>The group both inspectors draw with <c>CollisionInspector</c> instead of field by field.</summary>
+        /// <summary>The group both inspectors draw with <c>CollisionInspector.Draw</c> instead of field by field (the collider shape and size).</summary>
         public const string CollisionGroup = "collision";
+        /// <summary>The group both inspectors draw with <c>CollisionInspector.DrawContacts</c>: the touch contact and the slap volume.</summary>
+        public const string ContactsGroup = "contacts";
 
         public readonly struct Group
         {
@@ -36,54 +38,57 @@ namespace Softform
             }
         }
 
+        /// <summary>Bones, size and fit, build options: the same for both modules.</summary>
+        static Tab SetupTab() => new Tab("setup", "tab.setup",
+            new Group("bones", "g.bones", false, "leftBase", "rightBase", "targetMesh"),
+            new Group("shape", "g.shape", false, "sizeBlendshapes", "followBlendshapes"),
+            new Group("sizeManual", "g.sizeManual", true, "manualSizeSource", "sizeParameter", "sizeMin", "sizeDefault", "sizeMax"),
+            new Group("setupMore", "g.setupMore", true, "leftEnd", "rightEnd", "menuName", "writeDefaults"));
+
         public static readonly Tab[] BreastTabs =
         {
-            new Tab("setup", "tab.setup",
-                new Group("bones", "g.bones", false, "leftBase", "rightBase", "targetMesh"),
-                new Group("setupMore", "g.setupMore", true, "leftEnd", "rightEnd", "menuName", "writeDefaults"),
-                new Group("shape", "g.shape", true,
-                    "sizeBlendshapes", "followBlendshapes", "manualSizeSource", "sizeParameter", "sizeMin", "sizeDefault", "sizeMax")),
+            SetupTab(),
             new Tab("physics", "tab.physics",
-                new Group("preset", "g.preset", false, "mirrorLR"),
-                new Group("presetValues", "g.presetValues", true, "preset", "presetRight", "asymmetry"),
-                new Group(CollisionGroup, "g.collision", false, "breastColliders", "mirrorCollision", "physBoneRadiusMode", "radius", "radiusCurve",
+                new Group("preset", "g.preset", false, "mirrorLR", "asymmetry", "mirrorCollision"),
+                new Group("presetValues", "g.presetValues", true, "preset", "presetRight"),
+                new Group("intensity", "g.intensity", true, "afkIntensity", "seatedIntensity", "braParameter", "braIntensity", "idleIntensity", "speedFullAt"),
+                new Group(CollisionGroup, "g.collision", false, "breastColliders", "physBoneRadiusMode", "radius", "radiusCurve",
                     "colliderMode", "colliderShape", "manualRadius", "manualStretch", "colliderOffset", "colliderRotation", "colliderSizeScale",
-                    "limitRadiusToNeighbour", "touchOffset", "touchRadius", "hitOffset", "hitRadius", "hitSizeScale", "collisionRight"),
-                new Group("colliders", "g.colliders", false, "floorPlane"),
-                new Group("collidersMore", "g.collidersMore", true, "floorOffset"),
-                new Group("intensity", "g.intensity", true, "seatedIntensity", "afkIntensity", "idleIntensity", "speedFullAt", "braParameter", "braIntensity"),
-                new Group("hands", "g.hands", true, "handColliders")),
+                    "limitRadiusToNeighbour", "collisionRight"),
+                new Group("colliders", "g.floor", false, "floorPlane", "floorOffset"),
+                new Group("hands", "g.hands", true, "handColliders", "customColliders")),
             new Tab("effects", "tab.effects",
                 new Group("gravity", "g.gravity", false, "gravityMode", "stretchAmount", "squashAmount", "spreadAmount"),
                 new Group("gravityMore", "g.gravityMore", true,
-                    "sideReceivers", "contactScale", "driveStretchShape", "driveSquashShape", "driveSpreadShape",
+                    "sideReceivers", "driveStretchShape", "driveSquashShape", "driveSpreadShape",
                     "sizeAffectsGravity", "gravityAtSmallest", "gravityAtLargest",
                     "splayAngle", "splayOffset", "splayAttackSeconds", "postureSmoothSeconds"),
-                new Group("touch", "g.touch", false, "touchOthers", "touchSelf", "touchAmount"),
-                new Group("touchMore", "g.touchMore", true, "touchTop", "touchImpact", "impactMinVelocity", "slapBounce", "touchMutual", "allowOthersGrab")),
+                new Group("touch", "g.touch", false, "touchOthers", "touchSelf", "touchAmount", "contactScale"),
+                new Group("slap", "g.slap", false, "touchImpact", "slapBounce", "impactMinVelocity"),
+                new Group("touchMore", "g.touchMore", true, "touchTop", "touchMutual"),
+                new Group(ContactsGroup, "g.contacts", true, "touchOffset", "touchRadius", "hitOffset", "hitRadius", "hitSizeScale"),
+                new Group("grab", "g.grab", false, "allowOthersGrab")),
         };
 
         public static readonly Tab[] GluteTabs =
         {
-            new Tab("setup", "tab.setup",
-                new Group("bones", "g.bones", false, "leftBase", "rightBase", "targetMesh"),
-                new Group("setupMore", "g.setupMore", true, "leftEnd", "rightEnd", "menuName", "writeDefaults"),
-                new Group("shape", "g.shape", true,
-                    "sizeBlendshapes", "followBlendshapes", "manualSizeSource", "sizeParameter", "sizeMin", "sizeDefault", "sizeMax")),
+            SetupTab(),
             new Tab("physics", "tab.physics",
-                new Group("preset", "g.preset", false, "mirrorLR"),
-                new Group("presetValues", "g.presetValues", true, "preset", "presetRight", "asymmetry"),
-                new Group(CollisionGroup, "g.collision", false, "gluteColliders", "mirrorCollision", "physBoneRadiusMode", "radius", "radiusCurve",
+                new Group("preset", "g.preset", false, "mirrorLR", "asymmetry", "mirrorCollision"),
+                new Group("presetValues", "g.presetValues", true, "preset", "presetRight"),
+                new Group(CollisionGroup, "g.collision", false, "gluteColliders", "physBoneRadiusMode", "radius", "radiusCurve",
                     "colliderMode", "colliderShape", "manualRadius", "manualStretch", "colliderOffset", "colliderRotation", "colliderSizeScale",
-                    "limitRadiusToNeighbour", "touchOffset", "touchRadius", "hitOffset", "hitRadius", "hitSizeScale", "collisionRight"),
-                new Group("colliders", "g.colliders", false, "thighColliders", "floorPlane"),
+                    "limitRadiusToNeighbour", "collisionRight"),
+                new Group("colliders", "g.collidersGlutes", false, "thighColliders", "floorPlane", "floorOffset"),
                 new Group("collidersMore", "g.collidersMore", true,
                     "leftThigh", "rightThigh", "thighRadius", "thighOffset", "thighLength", "thighRadiusRight", "thighOffsetRight", "thighLengthRight",
-                    "thighKeepSize", "floorOffset"),
-                new Group("hands", "g.hands", true, "handColliders")),
+                    "thighKeepSize"),
+                new Group("hands", "g.hands", true, "handColliders", "customColliders")),
             new Tab("effects", "tab.effects",
-                new Group("touch", "g.touch", false, "touchOthers", "touchSelf", "touchAmount"),
-                new Group("touchMore", "g.touchMore", true, "touchImpact", "impactMinVelocity", "slapSound", "slapClip", "slapVolume", "slapParticles", "slapBounce", "allowOthersGrab", "contactScale"),
+                new Group("touch", "g.touch", false, "touchOthers", "touchSelf", "touchAmount", "contactScale"),
+                new Group("slap", "g.slap", false, "touchImpact", "impactMinVelocity", "slapBounce", "slapSound", "slapClip", "slapVolume", "slapParticles"),
+                new Group(ContactsGroup, "g.contacts", true, "touchOffset", "touchRadius", "hitOffset", "hitRadius", "hitSizeScale"),
+                new Group("grab", "g.grab", false, "allowOthersGrab"),
                 new Group("volume", "g.volume", false, "volumeSquash", "volumeSpread"),
                 new Group("volumeMore", "g.volumeMore", true, "squashShape", "spreadShape", "volumeAttackSeconds", "volumeReleaseSeconds")),
         };
@@ -102,6 +107,23 @@ namespace Softform
                         yield return field;
         }
 
+        /// <summary>The rules both modules share. <paramref name="touch"/>: a touch audience is on; <paramref name="impact"/>: the slap receiver is switched on.</summary>
+        static bool Common(SoftformRegion r, string field, bool touch, bool impact)
+        {
+            switch (field)
+            {
+                case "presetRight": return !r.mirrorLR;
+                case "asymmetry": return r.mirrorLR;
+                case "sizeParameter": case "sizeMin": case "sizeDefault": case "sizeMax": return r.manualSizeSource;
+                case "manualRadius": case "manualStretch": return r.colliderMode == ColliderMode.Manual;
+                case "floorOffset": return r.floorPlane;
+                // the contact volumes exist only while their receiver is built
+                case "touchOffset": case "touchRadius": return touch;
+                case "hitOffset": case "hitRadius": case "hitSizeScale": return touch && impact;
+                default: return true;
+            }
+        }
+
         /// <summary>
         /// Whether a field is shown for the component's current settings. A dependent field stays visible while it holds a non-default
         /// "on" value, so a setting that has stopped doing anything can still be turned off.
@@ -111,15 +133,13 @@ namespace Softform
             bool touch = b.touchOthers != TouchMode.Off || b.touchSelf != TouchMode.Off;
             switch (field)
             {
-                case "presetRight": return !b.mirrorLR;
-                case "asymmetry": return b.mirrorLR;
-
-                // gravity: Off hides everything else; the posture sensors and splay exist in the Plumb and Angle modes only (Contact size: Plumb only, the angle does not depend on it)
+                // gravity: Off hides everything else; the posture sensors and splay exist in the Plumb and Angle modes only
                 case "stretchAmount": case "squashAmount": case "spreadAmount": case "driveStretchShape": case "driveSquashShape":
                 case "driveSpreadShape": case "sizeAffectsGravity":
                     return b.gravityMode != GravityMode.Off;
+                // Contact size scales the touch receivers in every mode, and the posture sensors in Plumb mode
                 case "contactScale":
-                    return b.gravityMode == GravityMode.Plumb;
+                    return touch || b.gravityMode == GravityMode.Plumb;
                 case "sideReceivers": case "splayAngle": case "postureSmoothSeconds":
                     return b.gravityMode == GravityMode.Plumb || b.gravityMode == GravityMode.Angle;
                 case "splayOffset": case "splayAttackSeconds":
@@ -131,11 +151,7 @@ namespace Softform
                 case "touchImpact": return touch || b.touchImpact;
                 case "impactMinVelocity": case "slapBounce": return touch && b.touchImpact;
                 case "touchMutual": return b.touchOthers != TouchMode.Off || b.touchMutual;
-
-                case "manualRadius": case "manualStretch": return b.colliderMode == ColliderMode.Manual;
-                case "floorOffset": return b.floorPlane;
-                case "sizeParameter": case "sizeMin": case "sizeDefault": case "sizeMax": return b.manualSizeSource;
-                default: return true;
+                default: return Common(b, field, touch, b.touchImpact);
             }
         }
 
@@ -146,15 +162,11 @@ namespace Softform
             bool touch = g.touchOthers != TouchMode.Off || g.touchSelf != TouchMode.Off;
             switch (field)
             {
-                case "presetRight": return !g.mirrorLR;
-                case "asymmetry": return g.mirrorLR;
-
                 case "touchImpact": return touch || g.touchImpact;
                 case "impactMinVelocity": return touch && g.touchImpact;
                 case "slapSound": case "slapParticles": case "slapBounce": return touch && g.touchImpact;
                 case "slapClip": return touch && g.touchImpact && g.slapSound == SlapSound.Custom;
                 case "slapVolume": return touch && g.touchImpact && g.slapSound != SlapSound.Off;
-                case "sizeParameter": case "sizeMin": case "sizeDefault": case "sizeMax": return g.manualSizeSource;
 
                 case "leftThigh": case "rightThigh": case "thighOffset": case "thighLength": case "thighKeepSize": return g.thighColliders;
                 case "thighRadius": return g.thighColliders && g.colliderMode == ColliderMode.Manual;
@@ -162,13 +174,11 @@ namespace Softform
                 case "thighRadiusRight": return g.thighColliders && !g.mirrorCollision && g.colliderMode == ColliderMode.Manual;
                 case "thighOffsetRight": case "thighLengthRight": return g.thighColliders && !g.mirrorCollision;
                 case "contactScale": return touch;
-                case "manualRadius": case "manualStretch": return g.colliderMode == ColliderMode.Manual;
-                case "floorOffset": return g.floorPlane;
 
                 case "squashShape": return g.volumeSquash > 0f || g.squashShape;
                 case "spreadShape": return g.volumeSpread > 0f || g.spreadShape;
                 case "volumeAttackSeconds": case "volumeReleaseSeconds": return volume;
-                default: return true;
+                default: return Common(g, field, touch, g.touchImpact);
             }
         }
     }

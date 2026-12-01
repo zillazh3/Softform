@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Softform.Core;
 using UnityEditor;
@@ -7,10 +8,11 @@ using UnityEngine;
 namespace Softform
 {
     /// <summary>
-    /// The "Collision" group of the Physics tab, the same for the Breast and Glutes inspectors: the side being edited, Mirror collision and
-    /// the mirror buttons, the PhysBone radius (and its curve), the assigned collider's shape, size, offset and rotation, the slap (Hit)
-    /// volume, a list of every volume (click one to select it in the Scene View) and the geometric test probe. Fields that do not apply to
-    /// the chosen shape or mode are not shown. Units are meters and degrees, stepped to 1 mm and 0.1 degree.
+    /// The collision editing both inspectors share, in two groups. <see cref="Draw"/> is the Physics tab's "Collision" group: what pushes what
+    /// (the build toggle, the PhysBone radius and its curve, the assigned collider's shape, size, offset and rotation, a list of every volume,
+    /// the geometric test probe) with the details in an Advanced foldout. <see cref="DrawContacts"/> is the Interaction tab's "Contact volumes"
+    /// group: the touch contact and the slap volume. Both edit the left or the right side, and at the previewed size. Fields that do not apply
+    /// to the chosen shape or mode are not shown. Units are meters and degrees, stepped to 1 mm and 0.1 degree.
     /// </summary>
     internal static class CollisionInspector
     {
@@ -19,104 +21,150 @@ namespace Softform
 
         static bool EditingLeft { get => SessionState.GetInt(SideKey, 0) == 0; set => SessionState.SetInt(SideKey, value ? 0 : 1); }
 
-        internal static void Draw(SerializedObject so, SoftformRegion r)
+        /// <summary>The volumes of a component and which state the fields below edit: the base, or the size blendshape the preview bar shows.</summary>
+        sealed class State
         {
-            bool glutes = r is SoftformGlutes;
-            Field(so, glutes ? "gluteColliders" : "breastColliders");
-            Field(so, "mirrorCollision");
+            public List<Volume> volumes;
+            public bool left;
+            public string pre;
+            public BreastLayout layout;
+            public ActiveShape shown;
+            public Volume Of(VolumeKind kind) => volumes.FirstOrDefault(v => v.kind == kind && v.left == left && !v.warn);
+        }
 
-            var volumes = CollisionVolumes.Collect(r);
-            DrawSides(so, r, volumes);
+        /// <summary>
+        /// The banner that says which state the values edit, and the layout behind it. With no size blendshapes there is nothing to say and
+        /// nothing is computed: the values are always the base ones.
+        /// </summary>
+        static State DrawBanner(SoftformRegion r)
+        {
+            var state = new State();
+            if (r.sizeBlendshapes.Count == 0) return state;
+            state.layout = ShapeState.Layout(r);
+            state.shown = ShapeState.Dominant(r, state.layout);
+            if (state.shown == null)
+            {
+                EditorGUILayout.HelpBox(Loc.T("cv.stateBase"), MessageType.None);
+                return state;
+            }
+            EditorGUILayout.HelpBox(Loc.F("cv.stateShape", state.shown.shape, (state.shown.factor * 100f).ToString("0")), MessageType.Warning);
+            if (GUILayout.Button(Loc.T("cv.backToBase"))) // the preview bar lives in the Setup tab: reset it from here
+            {
+                BreastPreview.Reset();
+                SceneView.RepaintAll();
+            }
+            return state;
+        }
 
-            bool left = EditingLeft || r.mirrorCollision;
-            string pre = CollisionVolumes.PathPrefix(r, left);
-            Volume Of(VolumeKind kind) => volumes.FirstOrDefault(v => v.kind == kind && v.left == left && !v.warn);
+        /// <summary>Fills in the volumes and the side being edited (call after the side toolbar, which can change it).</summary>
+        static State Complete(State state, SoftformRegion r)
+        {
+            state.volumes = CollisionVolumes.Collect(r);
+            state.left = EditingLeft || r.mirrorCollision;
+            state.pre = CollisionVolumes.PathPrefix(r, state.left);
+            return state;
+        }
 
-            // Which state the values below are for: the base, or the size blendshape the preview bar is showing.
-            var layout = ShapeState.Layout(r);
-            var shown = ShapeState.Dominant(r, layout);
-            if (shown == null) EditorGUILayout.HelpBox(Loc.T("cv.stateBase"), MessageType.None);
-            else EditorGUILayout.HelpBox(Loc.F("cv.stateShape", shown.shape, (shown.factor * 100f).ToString("0")), MessageType.Warning);
+        /// <summary>The Physics tab's Collision group: the build toggle on top, then the shape and size details in an Advanced foldout.</summary>
+        internal static void Draw(SerializedObject so, SoftformRegion r, string costChip = null)
+        {
+            Field(so, r is SoftformGlutes ? "gluteColliders" : "breastColliders");
+            if (costChip != null) EditorGUILayout.LabelField("", costChip, EditorStyles.miniLabel);
+            var banner = DrawBanner(r);
+            if (!RegionInspector.Foldout("Collision.Shape", Loc.F("ui.advanced", Loc.T("cv.shapeTitle")), false)) return;
+
+            DrawSides(so, r);
+            var c = Complete(banner, r);
+            var shown = c.shown;
+            var layout = c.layout;
+            string pre = c.pre;
+            bool left = c.left;
 
             // with Mirror collision on only the left values are edited (the right side uses them)
+            Header("cv.sectionRadius");
+            EnumPopup(so, "physBoneRadiusMode", typeof(PhysBoneRadiusMode));
+            if (r.physBoneRadiusMode == PhysBoneRadiusMode.Manual)
             {
-                Header("cv.sectionRadius");
-                EnumPopup(so, "physBoneRadiusMode", typeof(PhysBoneRadiusMode));
-                if (r.physBoneRadiusMode == PhysBoneRadiusMode.Manual)
-                {
-                    // the glute PhysBone follows the size through its proxies; the breast one cannot (VRChat cannot animate a radius)
-                    if (shown != null && r is SoftformGlutes) StateSize(so, r, left, SizeKind.PhysBone, "radius", Of(VolumeKind.PhysBone), layout);
-                    else Field(so, pre + "radius", MeterStep);
-                    if (shown != null && !(r is SoftformGlutes)) EditorGUILayout.HelpBox(Loc.T("cv.pbBaseOnly"), MessageType.None);
-                }
-                Field(so, pre + "radiusCurve");
-                DrawRadiusInfo(r, left, volumes);
+                // the glute PhysBone follows the size through its proxies; the breast one cannot (VRChat cannot animate a radius)
+                if (shown != null && r is SoftformGlutes) StateSize(so, r, left, SizeKind.PhysBone, "radius", c.Of(VolumeKind.PhysBone), layout);
+                else Field(so, pre + "radius", MeterStep);
+                if (shown != null && !(r is SoftformGlutes)) EditorGUILayout.HelpBox(Loc.T("cv.pbBaseOnly"), MessageType.None);
+            }
+            Field(so, pre + "radiusCurve");
+            DrawRadiusInfo(r, left, c.volumes);
 
-                Header("cv.sectionCollider");
-                EnumPopup(so, "colliderMode", typeof(ColliderMode));
-                EnumPopup(so, "colliderShape", typeof(ColliderShape));
-                bool capsule = r.colliderShape == ColliderShape.Capsule;
+            Header("cv.sectionCollider");
+            EnumPopup(so, "colliderMode", typeof(ColliderMode));
+            EnumPopup(so, "colliderShape", typeof(ColliderShape));
+            bool capsule = r.colliderShape == ColliderShape.Capsule;
+            if (shown == null)
+            {
+                if (r.colliderMode == ColliderMode.Manual)
+                {
+                    Field(so, pre + "manualRadius", MeterStep);
+                    if (capsule) Field(so, pre + "manualStretch", 0.01f);
+                }
+                Field(so, pre + "colliderOffset", MeterStep);
+                if (capsule) Field(so, pre + "colliderRotation", DegreeStep);
+                Field(so, pre + "colliderSizeScale", 0.01f);
+            }
+            else
+            {
+                // at a size: the collider as it is drawn now (what you set here becomes the blendshape's adjustment)
+                StateSize(so, r, left, SizeKind.Collider, "manualRadius", c.Of(VolumeKind.Collider), layout);
+                StateVector(so, r, left, OffsetKind.Collider, "colliderOffset", layout);
+                if (capsule) StateVector(so, r, left, OffsetKind.Rotation, "colliderRotation", layout);
+            }
+            Field(so, "limitRadiusToNeighbour");
+
+            DrawVolumeList(r, c.volumes);
+            DrawProbe(r, c.volumes);
+        }
+
+        /// <summary>The Interaction tab's Contact volumes group: where and how big the touch contact and the slap volume are, on the side being edited.</summary>
+        internal static void DrawContacts(SerializedObject so, SoftformRegion r)
+        {
+            var banner = DrawBanner(r);
+            if (r.mirrorCollision) EditingLeft = true;
+            else DrawSideToolbar();
+            var c = Complete(banner, r);
+            var shown = c.shown;
+            var layout = c.layout;
+            string pre = c.pre;
+            bool left = c.left;
+
+            if (c.volumes.Any(v => v.kind == VolumeKind.Touch))
+            {
+                Header("cv.sectionTouch");
                 if (shown == null)
                 {
-                    if (r.colliderMode == ColliderMode.Manual)
-                    {
-                        Field(so, pre + "manualRadius", MeterStep);
-                        if (capsule) Field(so, pre + "manualStretch", 0.01f);
-                    }
-                    Field(so, pre + "colliderOffset", MeterStep);
-                    if (capsule) Field(so, pre + "colliderRotation", DegreeStep);
-                    Field(so, pre + "colliderSizeScale", 0.01f);
+                    Field(so, pre + "touchOffset", MeterStep);
+                    Field(so, pre + "touchRadius", MeterStep);
                 }
                 else
                 {
-                    // at a size: the collider as it is drawn now (what you set here becomes the blendshape's adjustment)
-                    StateSize(so, r, left, SizeKind.Collider, "manualRadius", Of(VolumeKind.Collider), layout);
-                    StateVector(so, r, left, OffsetKind.Collider, "colliderOffset", layout);
-                    if (capsule) StateVector(so, r, left, OffsetKind.Rotation, "colliderRotation", layout);
+                    StateVector(so, r, left, OffsetKind.Touch, "touchOffset", layout);
+                    StateSize(so, r, left, SizeKind.Touch, "touchRadius", c.Of(VolumeKind.Touch), layout);
                 }
-                Field(so, "limitRadiusToNeighbour");
-
-                if (volumes.Any(v => v.kind == VolumeKind.Touch))
-                {
-                    Header("cv.sectionTouch");
-                    if (shown == null)
-                    {
-                        Field(so, pre + "touchOffset", MeterStep);
-                        Field(so, pre + "touchRadius", MeterStep);
-                    }
-                    else
-                    {
-                        StateVector(so, r, left, OffsetKind.Touch, "touchOffset", layout);
-                        StateSize(so, r, left, SizeKind.Touch, "touchRadius", Of(VolumeKind.Touch), layout);
-                    }
-                    EditorGUILayout.HelpBox(Loc.T("cv.touchInfo"), MessageType.None);
-                }
-
-                if (volumes.Any(v => v.kind == VolumeKind.Hit))
-                {
-                    Header("cv.sectionHit");
-                    if (shown == null)
-                    {
-                        Field(so, pre + "hitOffset", MeterStep);
-                        Field(so, pre + "hitRadius", MeterStep);
-                        Field(so, pre + "hitSizeScale", 0.01f);
-                    }
-                    else
-                    {
-                        StateVector(so, r, left, OffsetKind.Hit, "hitOffset", layout);
-                        StateSize(so, r, left, SizeKind.Hit, "hitRadius", Of(VolumeKind.Hit), layout);
-                    }
-                    Field(so, "impactMinVelocity");
-                    DrawSlapInfo(r, volumes, left);
-                }
-                else if (volumes.Count > 0)
-                {
-                    EditorGUILayout.HelpBox(Loc.T("cv.hitOff"), MessageType.None);
-                }
+                EditorGUILayout.HelpBox(Loc.T("cv.touchInfo"), MessageType.None);
             }
 
-            DrawVolumeList(r, volumes);
-            DrawProbe(r, volumes);
+            if (c.volumes.Any(v => v.kind == VolumeKind.Hit))
+            {
+                Header("cv.sectionHit");
+                if (shown == null)
+                {
+                    Field(so, pre + "hitOffset", MeterStep);
+                    Field(so, pre + "hitRadius", MeterStep);
+                    Field(so, pre + "hitSizeScale", 0.01f);
+                }
+                else
+                {
+                    StateVector(so, r, left, OffsetKind.Hit, "hitOffset", layout);
+                    StateSize(so, r, left, SizeKind.Hit, "hitRadius", c.Of(VolumeKind.Hit), layout);
+                }
+                DrawSlapInfo(r, c.volumes, left);
+            }
         }
 
         // ---- values at a size (an edit becomes the showing blendshape's adjustment)
@@ -149,7 +197,7 @@ namespace Softform
 
         // ---- sides and mirroring
 
-        static void DrawSides(SerializedObject so, SoftformRegion r, System.Collections.Generic.List<Volume> volumes)
+        static void DrawSides(SerializedObject so, SoftformRegion r)
         {
             if (r.mirrorCollision)
             {
@@ -158,7 +206,7 @@ namespace Softform
             }
             else
             {
-                EditingLeft = GUILayout.Toolbar(EditingLeft ? 0 : 1, new[] { Loc.T("cv.left"), Loc.T("cv.right") }) == 0;
+                DrawSideToolbar();
             }
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -167,6 +215,10 @@ namespace Softform
                 if (!r.mirrorCollision && GUILayout.Button(Loc.T("cv.mirrorRL"))) Mirror(so, r, false);
             }
         }
+
+        /// <summary>The Left / Right switch (only when the two sides have their own values).</summary>
+        static void DrawSideToolbar() =>
+            EditingLeft = GUILayout.Toolbar(EditingLeft ? 0 : 1, new[] { Loc.T("cv.left"), Loc.T("cv.right") }) == 0;
 
         /// <summary>
         /// Copies one side's collision values onto the other and turns Mirror collision off, so either side can be fine-tuned afterwards. The
@@ -195,7 +247,7 @@ namespace Softform
         }
 
         /// <summary>The PhysBone radius in world meters, and the number the SDK gets (it multiplies the radius by the scale of the proxy chain).</summary>
-        static void DrawRadiusInfo(SoftformRegion r, bool left, System.Collections.Generic.List<Volume> volumes)
+        static void DrawRadiusInfo(SoftformRegion r, bool left, List<Volume> volumes)
         {
             var v = volumes.FirstOrDefault(x => x.kind == VolumeKind.PhysBone && x.left == left);
             var bone = left ? r.leftBase : r.rightBase;
@@ -206,7 +258,7 @@ namespace Softform
         }
 
         /// <summary>What drives the slap: a Contact Receiver (detection volume, kept apart from the physical collider) and the hands that push the PhysBone.</summary>
-        static void DrawSlapInfo(SoftformRegion r, System.Collections.Generic.List<Volume> volumes, bool left)
+        static void DrawSlapInfo(SoftformRegion r, List<Volume> volumes, bool left)
         {
             var plan = CollisionVolumes.Plan(r);
             var hit = volumes.FirstOrDefault(x => x.kind == VolumeKind.Hit && x.left == left);
@@ -218,7 +270,7 @@ namespace Softform
 
         // ---- the list of volumes
 
-        static void DrawVolumeList(SoftformRegion r, System.Collections.Generic.List<Volume> volumes)
+        static void DrawVolumeList(SoftformRegion r, List<Volume> volumes)
         {
             if (volumes.Count == 0) return;
             Header("cv.sectionVolumes");
@@ -227,7 +279,7 @@ namespace Softform
             {
                 if (v.kind == VolumeKind.Floor) continue;
                 bool on = v.Is(selected);
-                
+
                 var text = (on ? "▶ " : "   ") + v.Description + (v.built ? "" : " (" + Loc.T("cv.notBuilt") + ")");
                 if (GUILayout.Toggle(on, text, EditorStyles.miniButton) && !on) CollisionSelection.Select(v);
             }
@@ -235,12 +287,9 @@ namespace Softform
 
         // ---- the test probe
 
-        static void DrawProbe(SoftformRegion r, System.Collections.Generic.List<Volume> volumes)
+        static void DrawProbe(SoftformRegion r, List<Volume> volumes)
         {
-            string key = "Softform.Fold.Probe";
-            bool open = EditorGUILayout.Foldout(SessionState.GetBool(key, false), Loc.T("probe.title"), true, EditorStyles.foldoutHeader);
-            SessionState.SetBool(key, open);
-            if (!open) return;
+            if (!RegionInspector.Foldout("Probe", Loc.T("probe.title"), false)) return;
 
             EditorGUILayout.HelpBox(Loc.T("probe.note"), MessageType.Info);
             bool enabled = EditorGUILayout.Toggle(Loc.T("probe.enable"), CollisionProbe.Enabled);

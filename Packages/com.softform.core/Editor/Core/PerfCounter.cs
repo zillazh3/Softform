@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using VRC.SDKBase.Validation.Performance;
 using VRC.SDKBase.Validation.Performance.Stats;
 using UnityEngine;
@@ -49,7 +51,7 @@ namespace Softform.Core
                 if (plan.rightChain != null) presetTransforms += BreastPlan.ProxyCount(plan.rightChain);
                 s.transforms += presetTransforms;
                 // every proxy against every collider in its PhysBone's list: own hands, the other breast's collider and the floor plane
-                s.collisionChecks += presetTransforms * (plan.handColliders.Count + (plan.breastColliders ? 1 : 0) + (plan.floorPlane ? 1 : 0));
+                s.collisionChecks += presetTransforms * (plan.handColliders.Count + plan.customColliders.Count + (plan.breastColliders ? 1 : 0) + (plan.floorPlane ? 1 : 0));
             }
             if (plan.breastColliders) s.colliders += 2; // one capsule per breast
             if (plan.floorPlane) s.colliders += 1;
@@ -91,11 +93,15 @@ namespace Softform.Core
         public static PerfStats Compute(SoftformGlutes g)
         {
             var plan = BreastPlan.CreateGlutes(g, out _);
-            if (plan == null) return default;
+            return plan == null ? default : Compute(g, plan);
+        }
 
+        /// <summary>The glutes cost of an already resolved plan (see <see cref="OptionCosts"/>, which flips options on the plan).</summary>
+        public static PerfStats Compute(SoftformGlutes g, BreastPlan plan)
+        {
             var s = new PerfStats { syncedBits = 1 };
             int sets = plan.VirtualPresetCount;
-            int hands = plan.handColliders.Count;
+            int hands = plan.handColliders.Count + plan.customColliders.Count;
             foreach (bool left in new[] { true, false })
             {
                 var chain = left ? plan.leftChain : plan.rightChain;
@@ -127,6 +133,50 @@ namespace Softform.Core
             if (plan.allowOthersGrab) s.syncedBits += 1;              // GP/GrabOthers
             return s;
         }
+
+        /// <summary>
+        /// What switching each costly option on adds, for the cost chips next to the toggles: the cost of the module with the option on minus
+        /// with it off, from the same counting as <see cref="Compute(BreastPlan)"/>. Keyed by the serialized field name; an option that does not
+        /// exist in the module (or a plan that cannot be resolved) is left out. Nothing on the component is touched.
+        /// </summary>
+        public static Dictionary<string, PerfStats> OptionCosts(SoftformRegion r)
+        {
+            var result = new Dictionary<string, PerfStats>();
+            var glutes = r as SoftformGlutes;
+            var plan = glutes != null ? BreastPlan.CreateGlutes(glutes, out _) : BreastPlan.Create((SoftformBreast)r, out _);
+            if (plan == null) return result;
+
+            PerfStats Stats() => glutes != null ? Compute(glutes, plan) : Compute(plan);
+            void Option(string field, Func<bool> get, Action<bool> set)
+            {
+                bool original = get();
+                set(true);
+                var on = Stats();
+                set(false);
+                var off = Stats();
+                set(original);
+                result[field] = Minus(on, off);
+            }
+
+            Option("touchImpact", () => plan.touchImpact, v => plan.touchImpact = v && plan.touch);
+            Option("allowOthersGrab", () => plan.allowOthersGrab, v => plan.allowOthersGrab = v);
+            Option(glutes != null ? "gluteColliders" : "breastColliders", () => plan.breastColliders, v => plan.breastColliders = v && plan.SideCount == 2);
+            if (glutes == null)
+            {
+                Option("touchTop", () => plan.touchTop, v => plan.touchTop = v && plan.touch);
+                Option("touchMutual", () => plan.touchMutual, v => plan.touchMutual = v && plan.touchOthers != TouchMode.Off);
+                Option("floorPlane", () => plan.floorPlane, v => plan.floorPlane = v);
+                Option("sideReceivers", () => plan.sideReceivers, v => plan.sideReceivers = v);
+            }
+            return result;
+        }
+
+        static PerfStats Minus(PerfStats a, PerfStats b) => new PerfStats
+        {
+            physBones = a.physBones - b.physBones, transforms = a.transforms - b.transforms, colliders = a.colliders - b.colliders,
+            collisionChecks = a.collisionChecks - b.collisionChecks, contacts = a.contacts - b.contacts, constraints = a.constraints - b.constraints,
+            syncedBits = a.syncedBits - b.syncedBits, audioSources = a.audioSources - b.audioSources, particleSystems = a.particleSystems - b.particleSystems,
+        };
 
         /// <summary>
         /// Synced bits every Softform module of the avatar uses together: each module's own plus SF/On, which exists once the avatar has two or more

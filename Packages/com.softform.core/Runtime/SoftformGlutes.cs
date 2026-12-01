@@ -33,7 +33,7 @@ namespace Softform
         public TouchMode touchSelf = TouchMode.Always;
         [Tooltip("Extra receiver on each glute that reacts to fast hits (a slap): a short extra flatten and push. Costs 2 contacts. Needs Touch Others or Touch Self.")]
         public bool touchImpact = false;
-        [Tooltip("Sound a slap plays. Needs Impact (slaps). Slap 1-5 are the clips shipped with Softform; Custom uses the clip below. One AudioSource per glute, built at upload only: there is no radial toggle.")]
+        [Tooltip("Sound a slap plays. Needs Impact (slaps). Slap 1-5 are the clips shipped with Softform; Custom uses the clip below. One AudioSource per glute, built at upload only: there is no radial toggle. On Quest any AudioSource lowers the avatar's rank to Very Poor.")]
         public SlapSound slapSound = SlapSound.Slap1;
         [Tooltip("Your own slap sound, used when Slap sound is Custom.")]
         public AudioClip slapClip;
@@ -61,11 +61,11 @@ namespace Softform
         public Vector3 thighOffset = Vector3.zero;
         [Tooltip("Length of the thigh capsule as a multiple of the hip-to-knee length, scaled about its centre. 1 = the whole thigh.")]
         [Range(0.3f, 1.5f)] public float thighLength = 1f;
-        [Tooltip("Right thigh capsule radius in meters. Used only when Mirror L/R is off.")]
+        [Tooltip("Right thigh capsule radius in meters. Used only when Mirror collision is off.")]
         [Range(0.02f, 0.25f)] public float thighRadiusRight = 0.09f;
-        [Tooltip("Right thigh capsule offset, same axes as the left one (X outward). Used only when Mirror L/R is off.")]
+        [Tooltip("Right thigh capsule offset, same axes as the left one (X outward). Used only when Mirror collision is off.")]
         public Vector3 thighOffsetRight = Vector3.zero;
-        [Tooltip("Right thigh capsule length multiplier. Used only when Mirror L/R is off.")]
+        [Tooltip("Right thigh capsule length multiplier. Used only when Mirror collision is off.")]
         [Range(0.3f, 1.5f)] public float thighLengthRight = 1f;
         [Tooltip("Off (default): the capsule is shrunk automatically until it does not touch the glute at rest, because a collider that overlaps the glute holds it displaced. On: it is built at exactly the size above, even if it overlaps.")]
         public bool thighKeepSize = false;

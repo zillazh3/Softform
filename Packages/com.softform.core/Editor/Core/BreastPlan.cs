@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Softform.Core
@@ -49,6 +50,8 @@ namespace Softform.Core
         public bool floorPlane;
         /// <summary>Own-hand PhysBone colliders the preset PhysBones listen to (manual list or auto-detected).</summary>
         public List<VRC.Dynamics.VRCPhysBoneColliderBase> handColliders = new List<VRC.Dynamics.VRCPhysBoneColliderBase>();
+        /// <summary>The user's extra colliders (<see cref="CustomColliders"/>) every PhysBone also lists, without the ones already in <see cref="handColliders"/>.</summary>
+        public List<VRC.Dynamics.VRCPhysBoneColliderBase> customColliders = new List<VRC.Dynamics.VRCPhysBoneColliderBase>();
 
         /// <summary>Posture receivers created: Front, Back and optionally Side_L / Side_R (Down was never read by an effect).</summary>
         public int ReceiverCount => Plumb ? 2 + (sideReceivers ? 2 : 0) : 0;
@@ -120,6 +123,7 @@ namespace Softform.Core
             plan.touchMutual = b.touchOthers != TouchMode.Off && b.touchMutual;
             plan.allowOthersGrab = b.allowOthersGrab;
             plan.handColliders = HandColliders.Resolve(b);
+            plan.customColliders = CustomColliders.Resolve(b).Except(plan.handColliders).ToList();
             plan.breastColliders = b.breastColliders && plan.SideCount == 2;
             plan.floorPlane = b.floorPlane;
 
@@ -154,6 +158,7 @@ namespace Softform.Core
             plan.touchImpact = plan.touch && g.touchImpact;
             plan.allowOthersGrab = g.allowOthersGrab;
             plan.handColliders = HandColliders.Resolve(g);
+            plan.customColliders = CustomColliders.Resolve(g).Except(plan.handColliders).ToList();
             plan.breastColliders = g.gluteColliders && plan.SideCount == 2; // the glute colliders use the same flag: one capsule per side, each in the other side's PhysBone
             plan.splitSides = plan.SideCount == 2;
             return plan;

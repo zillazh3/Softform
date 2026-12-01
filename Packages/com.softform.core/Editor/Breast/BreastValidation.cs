@@ -20,9 +20,9 @@ namespace Softform
         /// <summary>Optional one-click fix: localization key of the button ("fix.*"), its arguments, and the action (null = no fix).</summary>
         public readonly string fixKey;
         public readonly object[] fixArgs;
-        public readonly System.Action<SoftformBreast> fix;
+        public readonly System.Action<SoftformRegion> fix;
 
-        public ValidationIssue(IssueLevel level, string key, object[] args, string fixKey = null, object[] fixArgs = null, System.Action<SoftformBreast> fix = null)
+        public ValidationIssue(IssueLevel level, string key, object[] args, string fixKey = null, object[] fixArgs = null, System.Action<SoftformRegion> fix = null)
         {
             this.level = level;
             this.key = key;
@@ -47,7 +47,7 @@ namespace Softform
         {
             var issues = new List<ValidationIssue>();
             void Add(IssueLevel l, string key, params object[] args) => issues.Add(new ValidationIssue(l, key, args));
-            void AddFix(IssueLevel l, string key, object[] args, string fixKey, object[] fixArgs, System.Action<SoftformBreast> fix) =>
+            void AddFix(IssueLevel l, string key, object[] args, string fixKey, object[] fixArgs, System.Action<SoftformRegion> fix) =>
                 issues.Add(new ValidationIssue(l, key, args, fixKey, fixArgs, fix));
 
             var avatar = b.GetComponentInParent<VRCAvatarDescriptor>(true);
@@ -55,7 +55,7 @@ namespace Softform
 
             if (!b.leftBase && !b.rightBase)
             {
-                AddFix(IssueLevel.Error, "v.noBase", null, "fix.suggestBones", null, SoftformBreastEditor.Suggest);
+                AddFix(IssueLevel.Error, "v.noBase", null, "fix.suggestBones", null, RegionTools.SuggestBones);
                 return issues;
             }
             if (!b.leftBase || !b.rightBase)
@@ -116,7 +116,7 @@ namespace Softform
                 {
                     int count = BreastSuggest.FindSizeShapes(b.targetMesh.sharedMesh).Count;
                     if (count > 0)
-                        AddFix(IssueLevel.Info, "v.noShapesSet", new object[] { b.targetMesh.name, count }, "fix.suggestShapes", null, SoftformBreastEditor.SuggestSizeShapes);
+                        AddFix(IssueLevel.Info, "v.noShapesSet", new object[] { b.targetMesh.name, count }, "fix.suggestShapes", null, RegionTools.SuggestSizeShapes);
                 }
             }
             else if (avatar)
@@ -136,8 +136,10 @@ namespace Softform
                 foreach (var pb in ExistingPhysBones(avatar.gameObject, b.leftBase, b.rightBase))
                     Add(IssueLevel.Warning, "v.existingPb", pb.name);
 
+                // only the push of your own hands is lost; touch and slap do not need colliders
                 if (plan != null && plan.handColliders.Count == 0)
-                    Add(IssueLevel.Warning, "v.noHands");
+                    Add(IssueLevel.Info, "v.noHands");
+                CheckWriteDefaults(b, avatar, issues);
             }
 
             if (plan != null)
@@ -147,12 +149,7 @@ namespace Softform
                 if (bits > SyncedBitBudget)
                 {
                     if (b.allowOthersGrab)
-                        AddFix(IssueLevel.Warning, "v.bits", new object[] { bits, SyncedBitBudget }, "fix.grabOff", null, c =>
-                        {
-                            Undo.RecordObject(c, "Turn off Softform Allow Others Grab");
-                            c.allowOthersGrab = false;
-                            EditorUtility.SetDirty(c);
-                        });
+                        AddFix(IssueLevel.Warning, "v.bits", new object[] { bits, SyncedBitBudget }, "fix.grabOff", null, TurnOffGrab);
                     else
                         Add(IssueLevel.Warning, "v.bits", bits, SyncedBitBudget);
                 }
@@ -195,13 +192,15 @@ namespace Softform
         {
             var issues = new List<ValidationIssue>();
             void Add(IssueLevel l, string key, params object[] args) => issues.Add(new ValidationIssue(l, key, args));
+            void AddFix(IssueLevel l, string key, object[] args, string fixKey, object[] fixArgs, System.Action<SoftformRegion> fix) =>
+                issues.Add(new ValidationIssue(l, key, args, fixKey, fixArgs, fix));
 
             var avatar = g.GetComponentInParent<VRCAvatarDescriptor>(true);
             if (!avatar) Add(IssueLevel.Error, "v.noAvatar");
 
             if (!g.leftBase && !g.rightBase)
             {
-                Add(IssueLevel.Error, "v.gluteNoBase");
+                AddFix(IssueLevel.Error, "v.gluteNoBase", null, "fix.suggestBones", null, RegionTools.SuggestBones);
                 return issues;
             }
             if (!g.leftBase || !g.rightBase)
@@ -237,6 +236,30 @@ namespace Softform
                     Add(IssueLevel.Warning, "v.existingPb", pb.name);
                 if (HandColliders.Resolve(g).Count == 0)
                     Add(IssueLevel.Info, "v.noHands"); // only the push of your own hands is lost; touch and slap do not need colliders
+                CheckWriteDefaults(g, avatar, issues);
+            }
+
+            if (g.manualSizeSource && string.IsNullOrWhiteSpace(g.sizeParameter))
+                AddFix(IssueLevel.Warning, "v.sizeParamEmpty", null, "fix.manualOff", null, TurnOffManualSize);
+
+            // the same suggestions the breast module makes: a body mesh, and its size blendshapes
+            if (g.targetMesh)
+            {
+                bool noShapes = g.sizeBlendshapes == null || g.sizeBlendshapes.TrueForAll(string.IsNullOrEmpty);
+                int count = noShapes ? BreastSuggest.FindGluteSizeShapes(g.targetMesh.sharedMesh).Count : 0;
+                if (count > 0)
+                    AddFix(IssueLevel.Info, "v.noShapesSetGlute", new object[] { g.targetMesh.name, count }, "fix.suggestShapes", null, RegionTools.SuggestSizeShapes);
+            }
+            else if (avatar)
+            {
+                var body = BreastSuggest.FindGluteBodyMesh(avatar.transform, g.leftBase, g.rightBase);
+                if (body)
+                    AddFix(IssueLevel.Info, "v.noMesh", new object[] { body.name }, "fix.useMesh", new object[] { body.name }, c =>
+                    {
+                        Undo.RecordObject(c, "Assign Softform target mesh");
+                        c.targetMesh = body;
+                        EditorUtility.SetDirty(c);
+                    });
             }
 
             if (g.thighColliders)
@@ -275,23 +298,72 @@ namespace Softform
             if (avatar)
             {
                 int bits = PerfCounter.AvatarSyncedBits(avatar.gameObject);
-                if (bits > SyncedBitBudget) Add(IssueLevel.Warning, "v.bits", bits, SyncedBitBudget);
+                if (bits > SyncedBitBudget)
+                {
+                    if (g.allowOthersGrab) AddFix(IssueLevel.Warning, "v.bits", new object[] { bits, SyncedBitBudget }, "fix.grabOff", null, TurnOffGrab);
+                    else Add(IssueLevel.Warning, "v.bits", bits, SyncedBitBudget);
+                }
             }
             return issues;
         }
 
-        static void TurnOffManualSize(SoftformBreast b)
+        static void TurnOffManualSize(SoftformRegion r)
         {
-            Undo.RecordObject(b, "Turn off Softform manual size source");
-            b.manualSizeSource = false;
-            EditorUtility.SetDirty(b);
+            Undo.RecordObject(r, "Turn off Softform manual size source");
+            r.manualSizeSource = false;
+            EditorUtility.SetDirty(r);
         }
 
-        static void TurnOffGravShapes(SoftformBreast b)
+        static void TurnOffGravShapes(SoftformRegion r)
         {
+            if (!(r is SoftformBreast b)) return;
             Undo.RecordObject(b, "Turn off Softform Grav_ blendshapes");
             b.driveStretchShape = b.driveSquashShape = b.driveSpreadShape = false;
             EditorUtility.SetDirty(b);
+        }
+
+        static void TurnOffGrab(SoftformRegion r)
+        {
+            Undo.RecordObject(r, "Turn off Softform Allow Others Grab");
+            if (r is SoftformBreast b) b.allowOthersGrab = false;
+            else if (r is SoftformGlutes g) g.allowOthersGrab = false;
+            EditorUtility.SetDirty(r);
+        }
+
+        /// <summary>
+        /// Warns when every state of the avatar's FX controller uses the opposite Write Defaults to this module's option. A controller that
+        /// mixes both gives no clear answer, so it is not reported. Reads the controller only: nothing is changed.
+        /// </summary>
+        static void CheckWriteDefaults(SoftformRegion r, VRCAvatarDescriptor avatar, List<ValidationIssue> issues)
+        {
+            UnityEditor.Animations.AnimatorController fx = null;
+            foreach (var layer in avatar.baseAnimationLayers)
+                if (layer.type == VRCAvatarDescriptor.AnimLayerType.FX && !layer.isDefault) fx = layer.animatorController as UnityEditor.Animations.AnimatorController;
+            if (!fx) return;
+
+            int on = 0, off = 0;
+            foreach (var layer in fx.layers) CountWriteDefaults(layer.stateMachine, ref on, ref off);
+            bool avatarUses = on > 0;
+            if (on + off == 0 || (on > 0 && off > 0) || avatarUses == r.writeDefaults) return;
+
+            issues.Add(new ValidationIssue(IssueLevel.Warning, "v.writeDefaults", new object[] { r.writeDefaults ? "On" : "Off", avatarUses ? "On" : "Off", on + off },
+                "fix.writeDefaults", new object[] { avatarUses ? "On" : "Off" }, c =>
+                {
+                    Undo.RecordObject(c, "Match Softform Write Defaults");
+                    c.writeDefaults = avatarUses;
+                    EditorUtility.SetDirty(c);
+                }));
+        }
+
+        static void CountWriteDefaults(UnityEditor.Animations.AnimatorStateMachine machine, ref int on, ref int off)
+        {
+            if (!machine) return;
+            foreach (var s in machine.states)
+            {
+                if (s.state.writeDefaultValues) on++;
+                else off++;
+            }
+            foreach (var sub in machine.stateMachines) CountWriteDefaults(sub.stateMachine, ref on, ref off);
         }
 
         const int SyncedBitBudget = 8; // every Softform module of the avatar together, SF/On included

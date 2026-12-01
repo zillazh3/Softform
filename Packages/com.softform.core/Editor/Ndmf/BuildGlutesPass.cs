@@ -24,7 +24,7 @@ namespace Softform.Ndmf
         internal static void Build(BuildContext ctx, SoftformGlutes g, bool master)
         {
             bool failed = false;
-            foreach (var issue in BreastValidation.ValidateGlutes(g))
+            foreach (var issue in BreastValidation.ValidateGlutes(g).Concat(CustomColliders.Issues(g)))
             {
                 SoftformError.Report(issue.level, issue.message);
                 failed |= issue.level == IssueLevel.Error;
@@ -78,6 +78,7 @@ namespace Softform.Ndmf
                     if (thigh) list.Add(thigh);
                     if (otherGlute) list.Add(otherGlute); // each glute pushes against the other one, not against itself
                     if (colliders.floor) list.Add(colliders.floor);
+                    list.AddRange(plan.customColliders);
                     // follows the size blendshapes' adjustments at the load size
                     float physBoneRadius = GluteColliderBuilder.PhysBoneRadius(g, left, layout.shapeScale, left ? layout.left : layout.right);
                     ProxyChainBuilder.AddPhysBone(root.gameObject, proxies[0], false, g.DataFor(left), prefix, physBoneRadius, list, grab, g.CollisionFor(left));

@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Softform.Core;
 using UnityEditor.Animations;
 using UnityEngine;
+using VRC.Dynamics;
 using VRC.SDK3.Avatars.Components;
 using VRC.SDK3.Dynamics.Constraint.Components;
 using VRC.SDK3.Dynamics.Contact.Components;
@@ -610,6 +611,38 @@ namespace Softform.Tests
 
             foreach (var pb in _avatar.GetComponentsInChildren<VRCPhysBone>(true))
                 CollectionAssert.Contains(pb.colliders, hand);
+        }
+
+        [Test]
+        public void CustomColliders_AreListedOnceInEveryPhysBone_AndEmptyOrOutsideEntriesAreSkippedWithAWarning()
+        {
+            var glutes = GluteAvatar(weighted: true, out _);
+            var inside = Child(_avatar.transform, "Custom", Vector3.zero).gameObject.AddComponent<VRCPhysBoneCollider>();
+            var hand = Child(_avatar.transform, "Hand", Vector3.zero).gameObject.AddComponent<VRCPhysBoneCollider>();
+            var outsideObject = new GameObject("OtherAvatarCollider");
+            try
+            {
+                var outside = outsideObject.AddComponent<VRCPhysBoneCollider>();
+                glutes.handColliders.Add(hand);
+                glutes.customColliders.AddRange(new VRCPhysBoneColliderBase[] { inside, null, inside, outside, hand });
+
+                var issues = CustomColliders.Issues(glutes);
+                Assert.IsTrue(issues.Any(i => i.key == "v.ccEmpty" && i.level == IssueLevel.Warning), "the empty slot is reported");
+                Assert.IsTrue(issues.Any(i => i.key == "v.ccOutside" && i.level == IssueLevel.Warning), "the collider outside the avatar is reported");
+
+                AvatarProcessor.ProcessAvatar(_avatar);
+
+                var pbs = _avatar.GetComponentsInChildren<VRCPhysBone>(true);
+                Assert.IsNotEmpty(pbs);
+                foreach (var pb in pbs)
+                {
+                    Assert.AreEqual(1, pb.colliders.Count(c => c == inside), "once, however often it is listed");
+                    Assert.AreEqual(1, pb.colliders.Count(c => c == hand), "already a hand collider: not listed twice");
+                    CollectionAssert.DoesNotContain(pb.colliders, outside);
+                    Assert.IsTrue(pb.colliders.All(c => c), "no empty entries");
+                }
+            }
+            finally { Object.DestroyImmediate(outsideObject); }
         }
 
         [Test]
