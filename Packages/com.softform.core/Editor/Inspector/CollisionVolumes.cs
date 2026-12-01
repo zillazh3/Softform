@@ -3,11 +3,12 @@ using System.Linq;
 using Softform.Core;
 using UnityEditor;
 using UnityEngine;
+using VRC.Dynamics;
 using VRC.SDK3.Avatars.Components;
 
 namespace Softform
 {
-    internal enum VolumeKind { PhysBone, Collider, Hit, Touch, Thigh, Floor }
+    internal enum VolumeKind { PhysBone, Collider, Hit, Touch, Thigh, Floor, Custom }
 
     /// <summary>
     /// One shape the Scene View draws and the inspector lists, in world meters: a PhysBone radius along a chain, an assigned collider, the
@@ -29,16 +30,20 @@ namespace Softform
         public bool built = true;           // false: previewed but not built (for example the colliders are off)
         public bool warn;                   // a thigh capsule as asked that is not built as asked
         public bool editable;               // the Scene View handles can edit it
+        public VRCPhysBoneColliderBase collider; // Custom: the user's own component (the handles write to it); it has no side, so left stays true
+        public int index;                   // Custom: its place in the resolved list, so two customs are never the same volume
+        public bool plane;                  // Custom: an infinite plane (normal = axis), drawn like the floor
 
         public bool IsSphere => height <= 2f * radius + 1e-5f;
         public string ModuleName => Loc.T(region is SoftformGlutes ? "cv.glutes" : "cv.breasts");
         public string Tag => Loc.T("cv.tag." + kind);
-        public string Title => $"{ModuleName} · {Loc.T(left ? "cv.left" : "cv.right")} · {Loc.T("cv.kind." + kind)}";
+        public string Title => kind == VolumeKind.Custom ? $"{ModuleName} · {Loc.T("cv.kind.Custom")}"
+            : $"{ModuleName} · {Loc.T(left ? "cv.left" : "cv.right")} · {Loc.T("cv.kind." + kind)}";
         /// <summary>Where it belongs, for the Scene View panel: module, side and the bone chain.</summary>
-        public string Subtitle => $"{ModuleName} · {Loc.T(left ? "cv.left" : "cv.right")}" + (chain.Length == 0 ? "" : " · " + chain);
+        public string Subtitle => (kind == VolumeKind.Custom ? ModuleName : $"{ModuleName} · {Loc.T(left ? "cv.left" : "cv.right")}") + (chain.Length == 0 ? "" : " · " + chain);
         public string Description => chain.Length == 0 ? Title : $"{Title} · {chain}";
 
-        public bool Is(Volume other) => other != null && other.region == region && other.kind == kind && other.left == left && other.warn == warn;
+        public bool Is(Volume other) => other != null && other.region == region && other.kind == kind && other.left == left && other.warn == warn && other.index == index;
     }
 
     /// <summary>The volume the inspector and the Scene View both have selected (kept for the editor session).</summary>
@@ -48,7 +53,7 @@ namespace Softform
 
         internal static void Select(Volume v)
         {
-            SessionState.SetString(Key, $"{v.region.GetInstanceID()}|{(int)v.kind}|{(v.left ? 1 : 0)}");
+            SessionState.SetString(Key, $"{v.region.GetInstanceID()}|{(int)v.kind}|{(v.left ? 1 : 0)}|{v.index}");
             SceneView.RepaintAll();
         }
 
@@ -66,8 +71,8 @@ namespace Softform
         internal static bool IsSelected(Volume v)
         {
             var parts = SessionState.GetString(Key, "").Split('|');
-            return parts.Length == 3 && parts[0] == v.region.GetInstanceID().ToString() && parts[1] == ((int)v.kind).ToString()
-                   && parts[2] == (v.left ? "1" : "0");
+            return parts.Length == 4 && parts[0] == v.region.GetInstanceID().ToString() && parts[1] == ((int)v.kind).ToString()
+                   && parts[2] == (v.left ? "1" : "0") && parts[3] == v.index.ToString();
         }
 
         /// <summary>The selected volume of this component, or its first collider when nothing (or something of another component) is selected.</summary>
@@ -146,10 +151,35 @@ namespace Softform
             }
 
             if (r is SoftformGlutes glutes) AddGluteExtras(glutes, root, layout, reference, list);
+            var customs = CustomColliders.Resolve(r);
+            for (int i = 0; i < customs.Count; i++) list.Add(CustomVolume(r, customs[i], i));
             if (r.floorPlane)
                 list.Add(new Volume { region = r, kind = VolumeKind.Floor, left = true, center = root.position + root.up * r.floorOffset, axis = root.up });
             return list;
         }
+
+        /// <summary>The transform a PhysBone collider is measured in: its Root Transform, or its own.</summary>
+        internal static Transform CustomSpace(VRCPhysBoneColliderBase c) => c.rootTransform ? c.rootTransform : c.transform;
+
+        /// <summary>A user's collider as a world volume. Sizes use the space's uniform scale (X), the same convention as <see cref="SideLayout.ToLocal"/>.</summary>
+        static Volume CustomVolume(SoftformRegion r, VRCPhysBoneColliderBase c, int index)
+        {
+            var space = CustomSpace(c);
+            float scale = space.lossyScale.x;
+            bool plane = c.shapeType == VRCPhysBoneColliderBase.ShapeType.Plane;
+            bool capsule = c.shapeType == VRCPhysBoneColliderBase.ShapeType.Capsule;
+            float radius = plane ? 0f : c.radius * scale;
+            return new Volume
+            {
+                region = r, kind = VolumeKind.Custom, left = true, index = index, collider = c, plane = plane, chain = c.name, editable = true,
+                center = space.TransformPoint(c.position), axis = (space.rotation * c.rotation) * Vector3.up, radius = radius,
+                height = capsule ? Mathf.Max(c.height * scale, 2f * radius) : 2f * radius,
+            };
+        }
+
+        /// <summary>The other module of the same avatar that lists this custom collider too (it is edited for both), or null.</summary>
+        internal static SoftformRegion OtherUser(Volume v) =>
+            v.collider ? AvatarRoot(v.region).GetComponentsInChildren<SoftformRegion>(true).FirstOrDefault(x => x != v.region && x.customColliders.Contains(v.collider)) : null;
 
         /// <summary>
         /// How much the built glute PhysBone radius has grown at this size compared with the size the avatar loads with: the glute proxies are
@@ -200,7 +230,7 @@ namespace Softform
         /// </summary>
         internal static float Gap(Vector3 p, float pr, Volume v)
         {
-            if (v.kind == VolumeKind.Floor) return float.MaxValue;
+            if (v.kind == VolumeKind.Floor || v.plane) return float.MaxValue;
             if (v.kind == VolumeKind.PhysBone)
             {
                 float best = float.MaxValue;
@@ -248,6 +278,21 @@ namespace Softform
             e = new Vector3(Mathf.DeltaAngle(0f, e.x), Mathf.DeltaAngle(0f, e.y), Mathf.DeltaAngle(0f, e.z));
             if (!left) e = new Vector3(e.x, -e.y, -e.z);
             return Round(e, DegreeStep);
+        }
+
+        /// <summary>A world point reflected across the avatar's center plane (X flipped in the avatar's frame).</summary>
+        internal static Vector3 MirrorPoint(Transform avatarRoot, Vector3 world)
+        {
+            var local = avatarRoot.InverseTransformPoint(world);
+            local.x = -local.x;
+            return avatarRoot.TransformPoint(local);
+        }
+
+        /// <summary>A world rotation reflected across the avatar's center plane: the axis is mirrored, so the turn keeps its angle (x, -y, -z, w in the avatar's frame).</summary>
+        internal static Quaternion MirrorRotation(Transform avatarRoot, Quaternion world)
+        {
+            var l = Quaternion.Inverse(avatarRoot.rotation) * world;
+            return avatarRoot.rotation * new Quaternion(l.x, -l.y, -l.z, l.w);
         }
 
         /// <summary>Stretch (a multiple of the diameter) that gives a capsule this total height at this radius.</summary>

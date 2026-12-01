@@ -5,6 +5,7 @@ using Softform.Core;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using VRC.Dynamics;
 
 namespace Softform
 {
@@ -54,6 +55,7 @@ namespace Softform
                 case VolumeKind.Hit: return new Color(1f, 0.35f, 0.95f);
                 case VolumeKind.Touch: return new Color(1f, 0.6f, 0.2f);
                 case VolumeKind.Thigh: return v.warn ? new Color(0.95f, 0.3f, 0.3f) : new Color(0.35f, 0.85f, 1f);
+                case VolumeKind.Custom: return new Color(0.9f, 0.9f, 1f);
                 default: return new Color(0.5f, 0.75f, 1f);
             }
         }
@@ -176,7 +178,7 @@ namespace Softform
                 labelStyle.normal.background = darkTexture;
             }
             labelStyle.normal.textColor = ColorOf(v);
-            string text = selected ? v.Description : $"{v.Tag} {(v.left ? "L" : "R")}";
+            string text = selected ? v.Description : $"{v.Tag} {(v.kind == VolumeKind.Custom ? v.chain : v.left ? "L" : "R")}";
             Handles.Label(v.center + cam.transform.up * (v.radius + 0.012f), text, labelStyle);
         }
 
@@ -235,23 +237,22 @@ namespace Softform
         static List<Vector3[]> Shape(Volume v, Camera cam)
         {
             var lines = new List<Vector3[]>();
-            switch (v.kind)
+            if (v.kind == VolumeKind.Floor || v.plane)
             {
-                case VolumeKind.Floor:
-                {
-                    var right = Vector3.Cross(v.axis, Vector3.forward).sqrMagnitude > 0.01f ? Vector3.Cross(v.axis, Vector3.forward).normalized : Vector3.right;
-                    var fwd = Vector3.Cross(right, v.axis);
-                    var o = v.center;
-                    lines.Add(Segment(o - right * 0.5f - fwd * 0.5f, o + right * 0.5f - fwd * 0.5f));
-                    lines.Add(Segment(o + right * 0.5f - fwd * 0.5f, o + right * 0.5f + fwd * 0.5f));
-                    lines.Add(Segment(o + right * 0.5f + fwd * 0.5f, o - right * 0.5f + fwd * 0.5f));
-                    lines.Add(Segment(o - right * 0.5f + fwd * 0.5f, o - right * 0.5f - fwd * 0.5f));
-                    lines.Add(Segment(o, o + v.axis * 0.15f));
-                    return lines;
-                }
-                case VolumeKind.PhysBone:
-                    ChainShape(v, lines, cam);
-                    return lines;
+                var right = Vector3.Cross(v.axis, Vector3.forward).sqrMagnitude > 0.01f ? Vector3.Cross(v.axis, Vector3.forward).normalized : Vector3.right;
+                var fwd = Vector3.Cross(right, v.axis);
+                var o = v.center;
+                lines.Add(Segment(o - right * 0.5f - fwd * 0.5f, o + right * 0.5f - fwd * 0.5f));
+                lines.Add(Segment(o + right * 0.5f - fwd * 0.5f, o + right * 0.5f + fwd * 0.5f));
+                lines.Add(Segment(o + right * 0.5f + fwd * 0.5f, o - right * 0.5f + fwd * 0.5f));
+                lines.Add(Segment(o - right * 0.5f + fwd * 0.5f, o - right * 0.5f - fwd * 0.5f));
+                lines.Add(Segment(o, o + v.axis * 0.15f));
+                return lines;
+            }
+            if (v.kind == VolumeKind.PhysBone)
+            {
+                ChainShape(v, lines, cam);
+                return lines;
             }
 
             if (v.IsSphere || v.region.colliderShape == ColliderShape.Sphere && v.kind == VolumeKind.Collider)
@@ -309,13 +310,16 @@ namespace Softform
 
         // ---- handles on the selected volume
 
-        static bool CanMove(Volume v) => v != null && v.editable && (v.kind == VolumeKind.Collider || v.kind == VolumeKind.Hit || v.kind == VolumeKind.Touch);
-        static bool CanRotate(Volume v) => v != null && v.editable && v.kind == VolumeKind.Collider && v.region.colliderShape == ColliderShape.Capsule;
+        static bool CanMove(Volume v) => v != null && v.editable && (v.kind == VolumeKind.Collider || v.kind == VolumeKind.Hit || v.kind == VolumeKind.Touch || v.kind == VolumeKind.Custom);
+        static bool CanRotate(Volume v) => v != null && v.editable && (v.kind == VolumeKind.Collider && v.region.colliderShape == ColliderShape.Capsule
+            || v.kind == VolumeKind.Custom && v.collider && v.collider.shapeType != VRCPhysBoneColliderBase.ShapeType.Sphere);
+        static bool CanSize(Volume v) => v != null && v.editable && !v.plane; // a plane has no radius
 
         /// <summary>The chosen tool, or Size when the chosen one does not apply to this volume (a PhysBone radius has no arrows to move, for example).</summary>
         static Tool ToolFor(Volume v)
         {
             var tool = (Tool)SessionState.GetInt("Softform.Collision.Tool", 0);
+            if (tool == Tool.Size && v != null && v.plane) return Tool.Move;
             if (tool == Tool.Move && !CanMove(v) || tool == Tool.Rotate && !CanRotate(v)) return Tool.Size;
             return tool;
         }
@@ -323,7 +327,7 @@ namespace Softform
         // Every edit goes through ShapeState: with a size blendshape showing it becomes that blendshape's adjustment, otherwise the base value.
         static void EditHandles(SoftformRegion r, Volume v, Transform root)
         {
-            if (!v.editable || !BreastPreview.ShowColliders && v.kind == VolumeKind.Collider) return;
+            if (!v.editable || !BreastPreview.ShowColliders && (v.kind == VolumeKind.Collider || v.kind == VolumeKind.Custom)) return;
             var tool = ToolFor(v);
             var layout = ShapeState.Layout(r);
 
@@ -358,7 +362,84 @@ namespace Softform
                 case VolumeKind.PhysBone:
                     if (tool == Tool.Size) SizeHandle(r, v, SizeKind.PhysBone, layout);
                     break;
+
+                case VolumeKind.Custom:
+                    EditCustom(v, tool);
+                    break;
             }
+        }
+
+        /// <summary>
+        /// A custom collider is the user's own component, so the handles write to it directly (with Undo and prefab overrides), not through
+        /// ShapeState: its values are fixed, they do not follow the size blendshapes. Anything else using the collider moves with it.
+        /// </summary>
+        static void EditCustom(Volume v, Tool tool)
+        {
+            var c = v.collider;
+            if (!c) return;
+            var space = CollisionVolumes.CustomSpace(c);
+            var world = space.rotation * c.rotation;
+            float scale = Mathf.Max(1e-5f, space.lossyScale.x);
+            var root = CollisionVolumes.AvatarRoot(v.region);
+            var pair = MirrorPair(v); // the same edit, reflected, on the collider of the other side
+            var pairSpace = pair ? CollisionVolumes.CustomSpace(pair) : null;
+            float pairScale = pair ? Mathf.Max(1e-5f, pairSpace.lossyScale.x) : 1f;
+
+            if (tool == Tool.Move)
+            {
+                EditorGUI.BeginChangeCheck();
+                var moved = Handles.PositionHandle(v.center, world);
+                if (!EditorGUI.EndChangeCheck()) return;
+                Record("Move custom collider", c, pair);
+                c.position = CollisionVolumes.Round(space.InverseTransformPoint(moved), 0.0001f);
+                if (pair) pair.position = CollisionVolumes.Round(pairSpace.InverseTransformPoint(CollisionVolumes.MirrorPoint(root, moved)), 0.0001f);
+            }
+            else if (tool == Tool.Rotate)
+            {
+                EditorGUI.BeginChangeCheck();
+                var turned = Handles.RotationHandle(world, v.center);
+                if (!EditorGUI.EndChangeCheck()) return;
+                Record("Rotate custom collider", c, pair);
+                c.rotation = Quaternion.Inverse(space.rotation) * turned;
+                if (pair) pair.rotation = Quaternion.Inverse(pairSpace.rotation) * CollisionVolumes.MirrorRotation(root, turned);
+            }
+            else if (tool == Tool.Size)
+            {
+                bool changed = false;
+                if (RadiusDrag(v, out float radius))
+                {
+                    changed = true;
+                    Record("Resize custom collider", c, pair);
+                    c.radius = Mathf.Max(0.001f, radius / scale);
+                    if (pair && pair.shapeType != VRCPhysBoneColliderBase.ShapeType.Plane) pair.radius = Mathf.Max(0.001f, radius / pairScale);
+                }
+                if (c.shapeType == VRCPhysBoneColliderBase.ShapeType.Capsule && TipDrag(v, out float height))
+                {
+                    changed = true;
+                    Record("Resize custom collider", c, pair);
+                    c.height = Mathf.Max(2f * c.radius, height / scale);
+                    if (pair && pair.shapeType == VRCPhysBoneColliderBase.ShapeType.Capsule) pair.height = Mathf.Max(2f * pair.radius, height / pairScale);
+                }
+                if (!changed) return;
+            }
+            Edited(c);
+            if (pair) Edited(pair);
+        }
+
+        const string MirrorKey = "Softform.Collision.MirrorCustom";
+
+        /// <summary>The custom collider of the other side to edit together with this one (same name, Arm L / Arm R), or null when there is none or the mirror is off.</summary>
+        static VRCPhysBoneColliderBase MirrorPair(Volume v) =>
+            v.collider && SessionState.GetBool(MirrorKey, true) ? CustomColliders.Mirror(v.region, v.collider) : null;
+
+        static void Record(string name, VRCPhysBoneColliderBase c, VRCPhysBoneColliderBase pair) =>
+            Undo.RecordObjects(pair ? new UnityEngine.Object[] { c, pair } : new UnityEngine.Object[] { c }, name);
+
+        static void Edited(VRCPhysBoneColliderBase c)
+        {
+            EditorUtility.SetDirty(c);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(c);
+            SceneView.RepaintAll();
         }
 
         /// <summary>The shortest signed turn from one stored angle to another, so a wrap at +-180 does not become a 360 degree delta.</summary>
@@ -401,6 +482,12 @@ namespace Softform
         /// </summary>
         static void SizeHandle(SoftformRegion r, Volume v, SizeKind kind, BreastLayout layout)
         {
+            if (RadiusDrag(v, out float radius)) ShapeState.Scale(r, v.left, kind, radius / Mathf.Max(1e-4f, v.radius), layout, v.radius);
+        }
+
+        /// <summary>The four radius squares; true while one is dragged, with the radius (meters) it was dragged to.</summary>
+        static bool RadiusDrag(Volume v, out float newRadius)
+        {
             var view = SceneView.currentDrawingSceneView;
             var cam = view ? view.camera : Camera.current;
             var right = cam ? cam.transform.right : Vector3.right;
@@ -414,19 +501,27 @@ namespace Softform
                 float dragged = Vector3.Dot(moved - v.center, dir);
                 if (Mathf.Abs(dragged - v.radius) > 1e-6f) radius = Mathf.Max(0.001f, dragged); // only the square being dragged differs
             }
-            if (EditorGUI.EndChangeCheck()) ShapeState.Scale(r, v.left, kind, radius / Mathf.Max(1e-4f, v.radius), layout, v.radius);
+            newRadius = radius;
+            return EditorGUI.EndChangeCheck();
         }
 
-        /// <summary>The capsule's length (Manual mode): a dot at the tip. Stretch is a base value; the size blendshapes scale it with the radius.</summary>
-        static void HeightHandle(SoftformRegion r, Volume v)
+        /// <summary>A dot at the capsule's tip; true while it is dragged, with the total height (meters) it was dragged to.</summary>
+        static bool TipDrag(Volume v, out float newHeight)
         {
             var tip = v.center + v.axis * (0.5f * v.height);
             EditorGUI.BeginChangeCheck();
             var moved = DotSlider(tip, v.axis, ColorOf(v));
             float grow = 2f * Vector3.Dot(moved - tip, v.axis);
-            if (!EditorGUI.EndChangeCheck() || Mathf.Abs(grow) < 1e-5f) return;
+            newHeight = v.height + grow;
+            return EditorGUI.EndChangeCheck() && Mathf.Abs(grow) >= 1e-5f;
+        }
+
+        /// <summary>The capsule's length (Manual mode): a dot at the tip. Stretch is a base value; the size blendshapes scale it with the radius.</summary>
+        static void HeightHandle(SoftformRegion r, Volume v)
+        {
+            if (!TipDrag(v, out float height)) return;
             var so = new SerializedObject(r);
-            so.FindProperty(CollisionVolumes.PathPrefix(r, v.left) + "manualStretch").floatValue = Mathf.Clamp(CollisionVolumes.StretchFor(v.height + grow, v.radius), 0f, 3f);
+            so.FindProperty(CollisionVolumes.PathPrefix(r, v.left) + "manualStretch").floatValue = Mathf.Clamp(CollisionVolumes.StretchFor(height, v.radius), 0f, 3f);
             so.ApplyModifiedProperties();
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
         }
@@ -550,8 +645,12 @@ namespace Softform
             string title = selected != null ? Loc.T("cv.kind." + selected.kind) + (selected.built ? "" : " · " + Loc.T("cv.notBuilt")) : Loc.T("cv.none");
             // which state an edit goes to: the base values, or the size blendshape that is showing
             var shown = ShapeState.Dominant(r, ShapeState.Layout(r));
-            if (selected != null && shown != null) title += $" · {shown.shape} {shown.factor * 100f:0} %";
+            if (selected != null && shown != null && selected.kind != VolumeKind.Custom) title += $" · {shown.shape} {shown.factor * 100f:0} %";
             string subtitle = selected != null ? selected.Subtitle : "";
+            var sharedWith = selected != null ? CollisionVolumes.OtherUser(selected) : null;
+            if (sharedWith) subtitle += " · " + Loc.F("cv.sharedWith", Loc.T(sharedWith is SoftformGlutes ? "cv.glutes" : "cv.breasts"));
+            var mirrorOf = selected != null && selected.kind == VolumeKind.Custom ? CustomColliders.Mirror(r, selected.collider) : null;
+            if (mirrorOf) subtitle += " · ↔ " + mirrorOf.name;
             using (new EditorGUILayout.HorizontalScope(GUILayout.Height(TitleHeight)))
             {
                 if (selected != null)
@@ -583,13 +682,13 @@ namespace Softform
             {
                 var tool = (int)ToolFor(selected);
                 bool editable = selected != null && selected.editable;
-                var enabled = new[] { editable && CanMove(selected), editable && CanRotate(selected), editable };
+                var enabled = new[] { editable && CanMove(selected), editable && CanRotate(selected), CanSize(selected) };
                 int picked = Segmented(tool, new[] { Loc.T("tool.move"), Loc.T("tool.rotate"), Loc.T("tool.size") }, enabled);
                 if (picked != tool) SessionState.SetInt("Softform.Collision.Tool", picked);
 
                 GUILayout.Space(Gap);
                 // highlights the bone of this volume in the Hierarchy without changing the selection (moving the real bone would change the rig)
-                var bone = selected == null ? null : selected.left ? r.leftBase : r.rightBase;
+                var bone = selected == null ? null : selected.collider ? selected.collider.transform : selected.left ? r.leftBase : r.rightBase;
                 using (new EditorGUI.DisabledScope(!bone))
                     if (GUILayout.Button(new GUIContent(Loc.T("tool.bone"), Loc.T("tool.boneTip")), EditorStyles.miniButton, GUILayout.Height(RowHeight), GUILayout.MinWidth(0f)))
                         EditorGUIUtility.PingObject(bone);
@@ -625,6 +724,14 @@ namespace Softform
                 BreastPreview.SelectedOnly = EditorGUILayout.ToggleLeft(Loc.T("pv.selectedOnlyShort"), BreastPreview.SelectedOnly, EditorStyles.miniLabel, GUILayout.MinWidth(0f));
                 BreastPreview.XRay = EditorGUILayout.ToggleLeft(Loc.T("pv.xrayShort"), BreastPreview.XRay, EditorStyles.miniLabel, GUILayout.MinWidth(0f));
                 if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
+
+                // edits of a custom collider named like "Arm L" also go to "Arm R"; greyed out when the selected volume has no such pair
+                using (new EditorGUI.DisabledScope(!mirrorOf))
+                {
+                    bool on = SessionState.GetBool(MirrorKey, true);
+                    bool now = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("cv.mirrorCustom"), Loc.T("cv.mirrorTip")), on, EditorStyles.miniLabel, GUILayout.MinWidth(0f));
+                    if (now != on) SessionState.SetBool(MirrorKey, now);
+                }
             }
 
             EndPanel();

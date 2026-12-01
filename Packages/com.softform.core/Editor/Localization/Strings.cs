@@ -148,12 +148,17 @@ namespace Softform
             A("cv.tag.Touch", "TOUCH", "TOUCH");
             A("cv.tag.Thigh", "THIGH", "MUSLO");
             A("cv.tag.Floor", "FLOOR", "PISO");
+            A("cv.tag.Custom", "CUSTOM", "PROPIO");
+            A("cv.mirrorCustom", "Mirror L/R", "Espejo I/D");
+            A("cv.mirrorTip", "Also edits the custom collider of the other side with the same name (Arm L / Arm R).", "Edita también el collider propio del otro lado con el mismo nombre (Arm L / Arm R).");
+            A("cv.sharedWith","also used by {0}", "también lo usa {0}");
             A("cv.kind.PhysBone", "PhysBone radius", "Radio del PhysBone");
             A("cv.kind.Collider", "Collider", "Collider");
             A("cv.kind.Hit", "Slap detection (Hit)", "Detección de slap (Hit)");
             A("cv.kind.Touch", "Touch receiver", "Receptor de touch");
             A("cv.kind.Thigh", "Thigh capsule", "Cápsula de muslo");
             A("cv.kind.Floor", "Floor plane", "Plano de piso");
+            A("cv.kind.Custom", "Custom collider", "Collider propio");
             A("cv.mirrorOn", "Mirror collision is on: the right side uses the left values, and any edit changes both. Use the buttons to copy one side onto the other and tune each separately.",
                 "Espejo de colisión está activo: el lado derecho usa los valores del izquierdo y cualquier cambio afecta a los dos. Usa los botones para copiar un lado al otro y ajustar cada uno por separado.");
             A("cv.mirrorLR", "Copy left → right (and unlink)", "Copiar izquierdo → derecho (y separar)");

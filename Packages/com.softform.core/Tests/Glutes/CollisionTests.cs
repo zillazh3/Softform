@@ -3,6 +3,7 @@ using nadena.dev.ndmf;
 using NUnit.Framework;
 using Softform.Core;
 using UnityEngine;
+using VRC.Dynamics;
 using VRC.SDK3.Avatars.Components;
 using VRC.SDK3.Dynamics.Contact.Components;
 using VRC.SDK3.Dynamics.PhysBone.Components;
@@ -459,6 +460,116 @@ namespace Softform.Tests
             var before = Layout(g).left;
             ShapeState.Scale(g, true, SizeKind.Touch, 1.2f, Layout(g));
             Assert.AreEqual(1.2f * before.TouchVolumeRadius, Layout(g).left.TouchVolumeRadius, 1e-4f);
+        }
+
+        // ---- custom colliders
+
+        [Test]
+        public void CustomColliders_BecomeWorldVolumes_SkipOutsideOnes_AndKnowTheOtherModuleThatUsesThem()
+        {
+            var g = Rig();
+            var holder = Child(_avatar.transform, "Holder", new Vector3(0f, 1f, 0f));
+            holder.localScale = Vector3.one * 2f;
+            var sphere = holder.gameObject.AddComponent<VRCPhysBoneCollider>();
+            sphere.shapeType = VRCPhysBoneColliderBase.ShapeType.Sphere;
+            sphere.radius = 0.05f;
+            sphere.position = new Vector3(0.1f, 0f, 0f);
+            sphere.rotation = Quaternion.identity;
+            var capsule = Child(_avatar.transform, "Capsule", Vector3.zero).gameObject.AddComponent<VRCPhysBoneCollider>();
+            capsule.shapeType = VRCPhysBoneColliderBase.ShapeType.Capsule;
+            capsule.radius = 0.1f;
+            capsule.height = 0.5f;
+            capsule.position = Vector3.zero;
+            capsule.rotation = Quaternion.identity;
+            var outsideObject = new GameObject("OtherAvatarCollider");
+            try
+            {
+                g.customColliders.AddRange(new VRCPhysBoneColliderBase[] { sphere, capsule, outsideObject.AddComponent<VRCPhysBoneCollider>() });
+                var customs = CollisionVolumes.Collect(g).Where(v => v.kind == VolumeKind.Custom).ToList();
+
+                Assert.AreEqual(2, customs.Count, "the collider outside the avatar is not drawn");
+                AssertNear(new Vector3(0.2f, 1f, 0f), customs[0].center, 1e-4f, "center follows the parent's scale");
+                Assert.AreEqual(0.1f, customs[0].radius, 1e-5f, "radius follows the parent's scale");
+                Assert.AreEqual(0.5f, customs[1].height, 1e-5f);
+                Assert.IsFalse(customs[0].Is(customs[1]), "two customs are two selections");
+
+                var other = Child(_avatar.transform, "OtherModule", Vector3.zero).gameObject.AddComponent<SoftformGlutes>();
+                other.customColliders.Add(capsule);
+                Assert.AreSame(other, CollisionVolumes.OtherUser(customs[1]), "the capsule is listed by both");
+                Assert.IsNull(CollisionVolumes.OtherUser(customs[0]), "the sphere is only in this module");
+            }
+            finally { Object.DestroyImmediate(outsideObject); }
+        }
+
+        [Test]
+        public void CustomColliders_SideKeyReadsLeftAndRightNames()
+        {
+            foreach (var pair in new[] { ("Arm L", "Arm R"), ("UpperArm.L", "UpperArm.R"), ("LeftHand", "RightHand"), ("arm_left", "arm_right") })
+            {
+                Assert.IsTrue(CustomColliders.SideKey(pair.Item1, out string kl, out bool l), pair.Item1);
+                Assert.IsTrue(CustomColliders.SideKey(pair.Item2, out string kr, out bool r), pair.Item2);
+                Assert.AreEqual(kl, kr, $"{pair.Item1} and {pair.Item2} share a key");
+                Assert.IsTrue(l && !r, "left is the first one");
+            }
+            CustomColliders.SideKey("Arm L", out string armL, out _);
+            CustomColliders.SideKey("Leg R", out string legR, out _);
+            Assert.AreNotEqual(armL, legR, "different parts do not pair");
+            Assert.IsFalse(CustomColliders.SideKey("Collar", out _, out _), "letters next to the l are not a side");
+        }
+
+        [Test]
+        public void CustomColliders_MirrorFindsTheOtherSide_AndNothingWhenAmbiguous()
+        {
+            var g = Rig();
+            VRCPhysBoneCollider Make(string name) => Child(_avatar.transform, name, Vector3.zero).gameObject.AddComponent<VRCPhysBoneCollider>();
+            var armL = Make("Arm L");
+            var armR = Make("Arm R");
+            var legR = Make("Leg R");
+            var collar = Make("Collar");
+            g.customColliders.AddRange(new VRCPhysBoneColliderBase[] { armL, armR, legR, collar });
+
+            Assert.AreSame(armR, CustomColliders.Mirror(g, armL));
+            Assert.AreSame(armL, CustomColliders.Mirror(g, armR));
+            Assert.IsNull(CustomColliders.Mirror(g, legR), "no Leg L");
+            Assert.IsNull(CustomColliders.Mirror(g, collar), "no side in the name");
+
+            g.customColliders.Add(Make("Arm R"));
+            Assert.IsNull(CustomColliders.Mirror(g, armL), "two Arm R: which one is not known");
+        }
+
+        [Test]
+        public void MirrorPointAndRotation_ReflectAcrossTheAvatarCenterPlane()
+        {
+            Rig();
+            var root = _avatar.transform;
+            AssertNear(new Vector3(-0.2f, 1f, 0f), CollisionVolumes.MirrorPoint(root, new Vector3(0.2f, 1f, 0f)), 1e-5f);
+
+            var tilted = CollisionVolumes.MirrorRotation(root, Quaternion.Euler(0f, 0f, -30f)) * Vector3.up; // up tilted toward +X
+            AssertNear(new Vector3(-0.5f, Mathf.Cos(30f * Mathf.Deg2Rad), 0f), tilted, 1e-4f, "tilted toward -X after the mirror");
+
+            root.rotation = Quaternion.Euler(0f, 90f, 0f); // the avatar's X axis is now world -Z
+            AssertNear(new Vector3(0f, 1f, -0.3f), CollisionVolumes.MirrorPoint(root, new Vector3(0f, 1f, 0.3f)), 1e-5f, "the mirror follows the avatar's own frame");
+        }
+
+        [Test]
+        public void CustomCollidersList_Place_FillsEmptySlots_ThenAppends_AndReplacesTheRowDroppedOn()
+        {
+            var a = new GameObject("A");
+            var b = new GameObject("B");
+            var c = new GameObject("C");
+            try
+            {
+                CollectionAssert.AreEqual(new Object[] { a, b, c }, CustomCollidersList.Place(new Object[] { a, null, null }, new Object[] { b, c }, -1, out int s1));
+                Assert.AreEqual(0, s1);
+                CollectionAssert.AreEqual(new Object[] { a, b, c }, CustomCollidersList.Place(new Object[] { null, null }, new Object[] { a, b, c }, -1, out _), "empty slots first, then one more row");
+                CollectionAssert.AreEqual(new Object[] { c, b }, CustomCollidersList.Place(new Object[] { a, b }, new Object[] { c }, 0, out _), "a drop on a used row replaces it");
+                CollectionAssert.AreEqual(new Object[] { a, c }, CustomCollidersList.Place(new Object[] { a, null }, new Object[] { c }, 1, out _), "a drop on an empty row fills it");
+                CollectionAssert.AreEqual(new Object[] { a }, CustomCollidersList.Place(new Object[] { a }, new Object[] { a }, -1, out int s2));
+                Assert.AreEqual(1, s2, "already listed: skipped and counted");
+                CollectionAssert.AreEqual(new Object[] { a }, CustomCollidersList.Place(new Object[] { a }, new Object[] { a }, 0, out int s3), "back on its own row: nothing changes");
+                Assert.AreEqual(0, s3);
+            }
+            finally { Object.DestroyImmediate(a); Object.DestroyImmediate(b); Object.DestroyImmediate(c); }
         }
 
         // ---- the probe
