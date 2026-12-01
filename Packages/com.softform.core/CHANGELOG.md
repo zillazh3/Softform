@@ -4,6 +4,25 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
+### Added
+- **Custom colliders** (*Physics > Advanced: Hand and custom colliders*, Breasts and Glutes): a list of your own PhysBone colliders (a head, a prop, a partner collider) that is added to every PhysBone Softform builds, on top of your hands, the floor and the other side. Reorderable list with drag and drop of colliders or GameObjects, a right-click menu per row (remove, ping) and a "+" button. Empty slots and colliders outside the avatar are ignored at build, with a warning, and the collision checks in the performance table count them.
+
+### Changed
+- **Inspector reorganised, the same for Breasts and Glutes** (no saved value, field name or default changes; avatars build as before): the Effects tab is now **Interaction**. *Physics* has the preset and left/right link on top, **Fine-tune** (Motion / Weight / Limits) and the collision details in Advanced foldouts. The touch contact and the slap volume moved from Collision to **Interaction > Contact volumes**, and Allow Grab has its own group. *Size and fit* is open in Setup, with the scene preview toggles in a foldout.
+- **Preset menu** is grouped (supported and firm, natural to soft, bouncy, saved) instead of A-Z, shows "Custom, based on *X*" after an edit, and *Reset to X* stays available then.
+- **Foldouts remember how you left them** across Unity sessions.
+- **Status line**: one line when all is well; Info notes without a fix are folded away; the rank is labelled "this module only". The Info tab lists the radial menu entries and synced parameters the build adds.
+- **Cost chips** next to the costly toggles (Slap, Grab, colliders, side receivers...) show what turning them on adds, from the same counting as the performance table. The Hand colliders group shows how many were found and the collision checks they cost.
+- **Slap naming** is consistent (*Slap*, *Slap volume*), *Touch amount* is *Touch strength*, and the Mirror buttons say *Copy ... (and unlink)*, which is what they do. *Left/right variation* is shown in percent.
+- **Glutes get the same fix buttons as Breasts** (suggest bones, body mesh, size blendshapes, manual size, Allow Grab over the bit budget). A new warning appears when the avatar's FX controller uses the opposite Write Defaults to the component (only when every state agrees).
+
+### Fixed
+- **Contact size was hidden on Breasts** unless the gravity mode was Plumb, though it also sizes the touch receivers. It shows whenever touch is on.
+- **Copy**: the right thigh values said they depended on *Mirror L/R*; they depend on *Mirror collision*. Breast wording no longer shows on Glutes (bone tooltips, import/export titles). The Quest AudioSource note of the slap sound is in the English tooltip too.
+- **The inspector no longer re-walks the avatar and the body mesh on every GUI event**: the checks and the cost are computed once and reused until something changes (a hierarchy edit, an undo, an edit in the inspector, or two seconds).
+
 ## [0.3.2] - 2026-11-30
 
 ### Added
