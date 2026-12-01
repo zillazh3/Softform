@@ -4,7 +4,7 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-11-30
+## [0.3.3] - 2026-11-30
 
 ### Added
 - **Custom colliders** (*Physics > Advanced: Hand and custom colliders*, Breasts and Glutes): a list of your own PhysBone colliders (a head, a prop, a partner collider) that is added to every PhysBone Softform builds, on top of your hands, the floor and the other side. Reorderable list with drag and drop of colliders or GameObjects, a right-click menu per row (remove, ping) and a "+" button. Empty slots and colliders outside the avatar are ignored at build, with a warning, and the collision checks in the performance table count them.
