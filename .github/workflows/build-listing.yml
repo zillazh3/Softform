@@ -59,6 +59,8 @@ jobs:
         run: ${{ env.pathToCi }}/build.cmd BuildRepoListing --root ${{ env.pathToCi }} --list-publish-directory $GITHUB_WORKSPACE/${{ env.listPublishDirectory }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # the pinned PackageBuilder targets .NET 6, which the runner image no longer ships: run it on the newest installed runtime
+          DOTNET_ROLL_FORWARD: Major
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
