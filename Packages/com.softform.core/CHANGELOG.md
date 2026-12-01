@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-11-30
+
 ### Added
 - **Custom colliders in the Scene View** (Breasts and Glutes): your custom PhysBone colliders (sphere, capsule, plane) are drawn with the other volumes, can be picked, and edited with the Move / Rotate / Size tools (Size also stretches a capsule). Edits change the real collider component, with Undo, so anything else using it moves too. A collider listed in both modules is shown in both, and the panel says which other module uses it.
 - **Mirror L/R for custom colliders**: two custom colliders named alike apart from the side ("Arm L" / "Arm R", "UpperArm.L" / "UpperArm.R", "LeftHand" / "RightHand") are edited together: moving, rotating or resizing one does the same, reflected, to the other. The *Mirror L/R* switch in the Scene View panel turns it off.
